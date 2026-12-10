@@ -31,7 +31,7 @@
             <div class="home-card">
                 <div class="studio-banner">
                     <span class="banner-chip">🎬 YouTube 爆紅企劃特輯</span>
-                    <div class="hero-emojis" aria-hidden="true">🐙 🔥 🥐 🌶️ 🍔</div>
+                    <div class="hero-emojis" aria-hidden="true">🐙 🔥 🍣 🌶️ 🍔</div>
                     <h1 class="game-title">地獄辣度挑戰企劃</h1>
                     <p class="game-subtitle">明牌算機率 × 連擊衝流量 × 9 種整人拍片道具</p>
                     <div id="home-highscore-badge" class="highscore-badge">
@@ -182,7 +182,7 @@
                         <span class="action-icon">😋</span>
                         <span class="action-text">
                             <strong>自己先吃</strong>
-                            <small>美味連擊疊倍率 · 保留行動權</small>
+                            <small>美味疊加連擊倍率 · 回合換對方</small>
                         </span>
                     </button>
                     <button id="btn-feed-opponent" class="action-btn action-feed" type="button">
@@ -217,11 +217,11 @@
                         </div>
                         <div class="tutorial-block">
                             <h3>2️⃣ 連擊衝流量</h3>
-                            <p>選擇「自己先吃」並吃到美味料理，不扣血且保留行動權！連續吃到美味可疊加觀看數倍率（<code>1.0x → 1.5x → 2.0x → 2.5x</code>）。吃到超辣或請對手吃會重置連擊。</p>
+                            <p>選擇「自己先吃」並吃到美味料理，不扣血並疊加觀看數連擊倍率（<code>1.0x → 1.5x → 2.0x → 2.5x</code>），結算後回合仍交給對手。吃到超辣或請對手吃會重置連擊。</p>
                         </div>
                         <div class="tutorial-block">
-                            <h3>3️⃣ 三道菜雙軌勝負</h3>
-                            <p>依序挑戰 <strong>脆皮章魚燒</strong>、<strong>爆漿泡芙</strong>、<strong>魔鬼辣漢堡</strong>。前兩道菜血量歸零直接進下一道菜；第 3 道菜若歸零直接淘汰！三道菜都撐過則比拚總觀看數奪下《耐辣王》！</p>
+                            <h3>3️⃣ 三道菜耐辣與 KO 加分</h3>
+                            <p>依序挑戰 <strong>脆皮章魚燒 (耐辣 3)</strong>、<strong>超辣壽司 (耐辣 5)</strong>、<strong>魔鬼辣漢堡 (耐辣 6)</strong>。每回合把對手耐辣扣歸零時，勝方可依自己<strong>剩餘耐辣值 × 1,000</strong> 獲得額外觀看數加分！Round 3 歸零直接淘汰，全數存活則比拚總觀看數奪下《耐辣王》！</p>
                         </div>
                     </div>
                     <h3 class="tutorial-items-heading">🎒 9 種拍片道具一覽（上限 6 個）</h3>
@@ -271,28 +271,88 @@
             </div>
         </div>
 
-        <!-- ==================== 局間轉場 / 終局結算 Modal ==================== -->
-        <div id="modal-result" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-result-title">
-            <div class="modal-card modal-result-card">
-                <div id="result-badge" class="result-badge">🏆 節目結算</div>
-                <h2 id="modal-result-title" class="result-title">恭喜成為本集《耐辣王》！</h2>
-                <p id="result-reason" class="result-reason"></p>
+        <!-- ==================== 獨立結算頁面 (ResultScreen) ==================== -->
+        <main id="result-screen" class="screen result-screen hidden" aria-label="節目結算頁面">
+            <div class="result-page-card">
+                <div class="result-header">
+                    <div id="result-badge" class="result-badge">🏆 節目結算</div>
+                    <h1 id="result-title" class="result-title">恭喜成為本集《耐辣王》！</h1>
+                    <p id="result-reason" class="result-reason"></p>
+                    <div id="result-new-record" class="new-record-banner hidden">🎉 突破歷史最高觀看數紀錄！</div>
+                </div>
+
                 <div class="result-scoreboard">
                     <div class="score-col score-player">
-                        <span>你 (主頻道)</span>
+                        <span class="score-role">🤩 你 (主頻道)</span>
                         <strong id="result-player-views">0</strong>
+                        <span class="score-unit">總觀看數</span>
                     </div>
                     <div class="score-vs">VS</div>
                     <div class="score-col score-ai">
-                        <span>辣王挑戰者</span>
+                        <span class="score-role">😎 辣王挑戰者</span>
                         <strong id="result-ai-views">0</strong>
+                        <span class="score-unit">總觀看數</span>
                     </div>
                 </div>
-                <div id="result-new-record" class="new-record-banner hidden">🎉 突破歷史最高觀看數紀錄！</div>
-                <div class="result-actions">
-                    <button id="btn-result-replay" class="menu-btn menu-btn-primary" type="button">🔄 再拍一集 (New Game)</button>
-                    <button id="btn-result-home" class="menu-btn menu-btn-ghost" type="button">🏠 回到首頁</button>
+
+                <div class="result-stats-section">
+                    <h2 class="result-stats-heading">📊 本集拍片數據總覽</h2>
+                    <div class="result-stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-card-label">🏆 KO 剩餘耐辣加分</span>
+                            <strong id="stat-player-ko-bonus">+0</strong>
+                            <small id="stat-ai-ko-bonus">對手：+0</small>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-card-label">🔥 最高連擊倍率</span>
+                            <strong id="stat-player-max-combo">1.0x</strong>
+                            <small id="stat-ai-max-combo">對手：1.0x</small>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-card-label">😋 吃下美味 / 😈 害對手吃辣</span>
+                            <strong id="stat-player-plays">0 / 0</strong>
+                            <small id="stat-ai-plays">對手：0 / 0</small>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-card-label">🎒 使用道具 / 🏅 歷史最高</span>
+                            <strong id="stat-player-items">0 次</strong>
+                            <small id="stat-highscore">最高紀錄：0</small>
+                        </div>
+                    </div>
                 </div>
+
+                <div class="result-actions">
+                    <button id="btn-result-replay" class="menu-btn menu-btn-primary" type="button">
+                        <span class="menu-btn-icon">🔄</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">再拍一集 (New Game)</span>
+                            <span class="menu-btn-sub">立即重開 Round 1 挑戰更高觀看數</span>
+                        </span>
+                    </button>
+                    <div class="result-actions-row">
+                        <button id="btn-result-share" class="menu-btn menu-btn-secondary" type="button">
+                            <span class="menu-btn-icon">🔗</span>
+                            <span class="menu-btn-body">
+                                <span class="menu-btn-title">分享戰績</span>
+                            </span>
+                        </button>
+                        <button id="btn-result-home" class="menu-btn menu-btn-ghost" type="button">
+                            <span class="menu-btn-icon">🏠</span>
+                            <span class="menu-btn-body">
+                                <span class="menu-btn-title">回到首頁</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 手機橫放直向提示遮罩（僅行動觸控裝置橫向時顯示） -->
+        <div id="orientation-lock-overlay" class="orientation-lock-overlay" aria-live="polite">
+            <div class="orientation-lock-box">
+                <div class="orientation-icon">📱</div>
+                <h2>請將手機轉回直向遊玩</h2>
+                <p>《地獄辣度挑戰企劃》專為直向單手操作設計，請將螢幕轉回直立方向以獲得最佳體驗。</p>
             </div>
         </div>
 
