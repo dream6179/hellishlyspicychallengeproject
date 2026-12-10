@@ -3,9 +3,67 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>《地獄辣度挑戰企劃》— 直播對決網頁遊戲</title>
-    <meta name="description" content="兩位 YouTuber 的地獄辣度挑戰企劃！算牌、連擊衝觀看數、9 種拍片道具心理博弈，誰才是真正的耐辣王？" />
-    <link rel="stylesheet" href="style.css?v=20261211g" />
+    <title>《地獄辣度挑戰企劃》— 免費策略對決瀏覽器小遊戲</title>
+    <meta name="description" content="兩位 YouTuber 的《地獄辣度挑戰企劃》回合制策略網頁遊戲！透過明牌算機率、連擊衝觀看數與 9 種整人拍片道具，依序挑戰脆皮章魚燒、超辣壽司與魔鬼辣漢堡，免下載、支援 PWA 安裝，手機電腦打開即玩！" />
+    <meta name="keywords" content="地獄辣度挑戰企劃,網頁遊戲,瀏覽器小遊戲,回合制策略,心理博弈,YouTuber企劃,免費遊戲,PWA遊戲" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://hellishlyspicychallengeproject.x778888778.com/" />
+
+    <!-- Favicon 與 PWA 安裝設定 -->
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#f97316" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="地獄辣度挑戰" />
+
+    <!-- Open Graph 社群預覽卡片 (LINE / Facebook / Discord / Threads) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:site_name" content="地獄辣度挑戰企劃" />
+    <meta property="og:url" content="https://hellishlyspicychallengeproject.x778888778.com/" />
+    <meta property="og:title" content="🌶️《地獄辣度挑戰企劃》— 你敢挑戰魔鬼辣漢堡嗎？" />
+    <meta property="og:description" content="明牌算機率 × 連擊衝流量 × 9 種整人拍片道具！化身 YouTuber 迎戰脆皮章魚燒、超辣壽司與魔鬼辣漢堡，免下載支援手機 PWA，快來刷新本集《耐辣王》最高觀看數！" />
+    <meta property="og:image" content="https://hellishlyspicychallengeproject.x778888778.com/assets/og-cover.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="地獄辣度挑戰企劃 網頁遊戲主視覺縮圖" />
+
+    <!-- Twitter / X 卡片 -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="🌶️《地獄辣度挑戰企劃》— 免費策略對決網頁小遊戲" />
+    <meta name="twitter:description" content="明牌算機率 × 連擊衝流量 × 9 種整人拍片道具！手機電腦打開即玩，爭奪本集《耐辣王》！" />
+    <meta name="twitter:image" content="https://hellishlyspicychallengeproject.x778888778.com/assets/og-cover.png" />
+
+    <!-- Google 搜尋結構化資料 (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "地獄辣度挑戰企劃",
+        "alternateName": "Hellishly Spicy Challenge Project",
+        "url": "https://hellishlyspicychallengeproject.x778888778.com/",
+        "image": "https://hellishlyspicychallengeproject.x778888778.com/assets/og-cover.png",
+        "description": "以 YouTuber 直播拍片現場為背景的免費回合制策略對決網頁遊戲。玩家透過明牌算機率、連擊倍率與 9 種整人道具，挑戰脆皮章魚燒、超辣壽司與魔鬼辣漢堡三道料理，角逐最高觀看數《耐辣王》。",
+        "genre": ["Strategy", "Casual", "Turn-based"],
+        "gamePlatform": ["Web Browser", "Mobile Web", "PWA"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any",
+        "inLanguage": "zh-TW",
+        "isAccessibleForFree": true,
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "TWD"
+        }
+    }
+    </script>
+
+    <link rel="stylesheet" href="style.css?v=20261211h" />
 </head>
 <body>
     <div id="app" class="app-shell">
@@ -71,8 +129,38 @@
                             <span class="menu-btn-sub">規則說明、音效音量與分享連結</span>
                         </span>
                     </button>
+
+                    <button id="btn-install-pwa" class="menu-btn menu-btn-install hidden" type="button">
+                        <span class="menu-btn-icon">📲</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">安裝為 App (PWA)</span>
+                            <span class="menu-btn-sub">加入主畫面，直向全螢幕隨時開拍</span>
+                        </span>
+                    </button>
                 </nav>
             </div>
+
+            <!-- 語意化網站與遊戲介紹（提供搜尋引擎索引與新玩家快速認識玩法） -->
+            <section class="seo-intro-section" aria-labelledby="seo-intro-title">
+                <h2 id="seo-intro-title">🎬 關於《地獄辣度挑戰企劃》</h2>
+                <p>
+                    《地獄辣度挑戰企劃》是一款免下載、開啟瀏覽器即可免費遊玩的回合制策略心理博弈小遊戲。你將化身人氣 YouTuber，在 <strong>● REC 直播拍片現場</strong>與勁敵正面對決，依序挑戰<strong>「脆皮章魚燒」</strong>、<strong>「超辣壽司」</strong>與<strong>「魔鬼辣漢堡」</strong>三道地獄料理！
+                </p>
+                <div class="seo-feature-list">
+                    <article class="seo-feature-item">
+                        <h3>🧠 明牌洗牌算機率</h3>
+                        <p>每盤開拍前會揭開餐蓋 2 秒公開超辣與美味顆數，接著旋轉洗牌輪流決定「自己先吃」衝連擊倍率，或「請對手吃」設局狂賺觀看數。</p>
+                    </article>
+                    <article class="seo-feature-item">
+                        <h3>🎒 9 種綜藝整人道具</h3>
+                        <p>靈活運用偷聞小湯匙、導播暗號卡、隱藏版辣油、巨無霸挫冰、餵攝影師吃與搶鏡頭神筷等 9 種拍片道具，在資訊戰中反制對手。</p>
+                    </article>
+                    <article class="seo-feature-item">
+                        <h3>🔥 禁水令與終局總分比拚</h3>
+                        <p>擊倒對手耐辣值可依剩餘血量額外加分；Round 3 觸發全場禁水令將切換緊張配樂並鎖定鮮奶，最後比拚總觀看數角逐本集《耐辣王》！支援手機 PWA 安裝與戰績一鍵分享。</p>
+                    </article>
+                </div>
+            </section>
         </main>
 
         <!-- ==================== 遊戲對戰畫面 (GameScreen) ==================== -->
@@ -360,6 +448,6 @@
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
     </div>
 
-    <script type="module" src="js/main.js?v=20261211g"></script>
+    <script type="module" src="js/main.js?v=20261211h"></script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+{
+    "name": "地獄辣度挑戰企劃",
+    "short_name": "地獄辣度挑戰",
+    "description": "YouTuber 直播拍片現場風格的回合制策略對決小遊戲！明牌算機率、連擊衝觀看數、9 種整人拍片道具，挑戰脆皮章魚燒、超辣壽司與魔鬼辣漢堡，奪下本集《耐辣王》！",
+    "id": "/",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "theme_color": "#f97316",
+    "background_color": "#fff6ea",
+    "lang": "zh-Hant-TW",
+    "categories": ["games", "entertainment"],
+    "icons": [
+        {
+            "src": "assets/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "assets/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
