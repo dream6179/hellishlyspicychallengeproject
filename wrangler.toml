@@ -1,0 +1,12 @@
+name = "spicy-challenge-worker"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[durable_objects]
+bindings = [
+  { name = "SPICY_ROOM", class_name = "SpicyRoom" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SpicyRoom"]
