@@ -4,19 +4,20 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211h';
+} from './constants.js?v=20261211j';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js?v=20261211h';
+} from './state.js?v=20261211j';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
     gameScreen: document.getElementById('game-screen'),
     resultScreen: document.getElementById('result-screen'),
     topbarRoundInfo: document.getElementById('topbar-round-info'),
+    roomPill: document.getElementById('room-pill'),
     roundPill: document.getElementById('round-pill'),
     platePill: document.getElementById('plate-pill'),
     btnIngameSettings: document.getElementById('btn-ingame-settings'),
@@ -59,6 +60,12 @@ export const dom = {
     remainingSpicy: document.getElementById('remaining-spicy'),
     remainingTasty: document.getElementById('remaining-tasty'),
     remainingTotal: document.getElementById('remaining-total'),
+    mpTurnTimerWrap: document.getElementById('mp-turn-timer-wrap'),
+    mpTimerLabel: document.getElementById('mp-timer-label'),
+    mpTimerSeconds: document.getElementById('mp-timer-seconds'),
+    mpTimerFill: document.getElementById('mp-timer-fill'),
+    mpDisconnectBanner: document.getElementById('mp-disconnect-banner'),
+    mpDisconnectSeconds: document.getElementById('mp-disconnect-seconds'),
     turntableStage: document.getElementById('turntable-stage'),
     clocheCover: document.getElementById('cloche-cover'),
     clocheLabel: document.getElementById('cloche-label'),
@@ -87,12 +94,32 @@ export const dom = {
     btnCancelChopsticks: document.getElementById('btn-cancel-chopsticks'),
     chopsticksChoices: document.getElementById('chopsticks-choices'),
 
+    modalMultiplayer: document.getElementById('modal-multiplayer'),
+    btnCloseMp: document.getElementById('btn-close-mp'),
+    mpJoinPanel: document.getElementById('mp-join-panel'),
+    mpWaitingPanel: document.getElementById('mp-waiting-panel'),
+    mpNicknameInput: document.getElementById('mp-nickname-input'),
+    mpRoomInput: document.getElementById('mp-room-input'),
+    btnMpRandomName: document.getElementById('btn-mp-random-name'),
+    btnMpRandomRoom: document.getElementById('btn-mp-random-room'),
+    mpLobbyError: document.getElementById('mp-lobby-error'),
+    btnMpConnect: document.getElementById('btn-mp-connect'),
+    mpWaitingRoomCode: document.getElementById('mp-waiting-room-code'),
+    btnMpCopyCode: document.getElementById('btn-mp-copy-code'),
+    btnMpCopyLink: document.getElementById('btn-mp-copy-link'),
+    btnMpCancelWait: document.getElementById('btn-mp-cancel-wait'),
+
     resultBadge: document.getElementById('result-badge'),
     resultTitle: document.getElementById('result-title'),
     resultReason: document.getElementById('result-reason'),
+    resultPlayerRole: document.getElementById('result-player-role'),
+    resultAiRole: document.getElementById('result-ai-role'),
     resultPlayerViews: document.getElementById('result-player-views'),
     resultAiViews: document.getElementById('result-ai-views'),
     resultNewRecord: document.getElementById('result-new-record'),
+    resultRematchStatus: document.getElementById('result-rematch-status'),
+    resultReplayTitle: document.getElementById('result-replay-title'),
+    resultReplaySub: document.getElementById('result-replay-sub'),
     statPlayerKoBonus: document.getElementById('stat-player-ko-bonus'),
     statAiKoBonus: document.getElementById('stat-ai-ko-bonus'),
     statPlayerMaxCombo: document.getElementById('stat-player-max-combo'),
@@ -155,7 +182,7 @@ export function showGameScreen() {
     dom.btnBackHome.classList.remove('hidden');
 }
 
-export function showResultScreen({ state, isWin, isTie, reason, isNewRecord }) {
+export function showResultScreen({ state, isWin, isTie, reason, isNewRecord, isMultiplayer = false }) {
     dom.homeScreen.classList.add('hidden');
     dom.gameScreen.classList.add('hidden');
     dom.resultScreen.classList.remove('hidden');
@@ -163,20 +190,22 @@ export function showResultScreen({ state, isWin, isTie, reason, isNewRecord }) {
     dom.btnBackHome.classList.remove('hidden');
 
     if (isTie) {
-        dom.resultBadge.textContent = '🤝 平手加碼特別企劃';
+        dom.resultBadge.textContent = isMultiplayer ? '🤝 雙人連線平手' : '🤝 平手加碼特別企劃';
         dom.resultTitle.textContent = '雙方觀看數完全平手！';
     } else if (isWin) {
-        dom.resultBadge.textContent = '🏆 企劃大獲全勝';
+        dom.resultBadge.textContent = isMultiplayer ? '🏆 雙人對決大獲全勝' : '🏆 企劃大獲全勝';
         dom.resultTitle.textContent = '恭喜成為本集《耐辣王》！';
     } else {
-        dom.resultBadge.textContent = '🌶️ 挑戰遺憾落敗';
-        dom.resultTitle.textContent = '對手奪下本集《耐辣王》！';
+        dom.resultBadge.textContent = isMultiplayer ? '🌶️ 雙人對決惜敗' : '🌶️ 挑戰遺憾落敗';
+        dom.resultTitle.textContent = `${state.ai.name}奪下本集《耐辣王》！`;
     }
 
+    dom.resultPlayerRole.textContent = `🤩 ${state.player.name}`;
+    dom.resultAiRole.textContent = `😎 ${state.ai.name}`;
     dom.resultReason.textContent = reason;
     dom.resultPlayerViews.textContent = formatViews(state.player.views);
     dom.resultAiViews.textContent = formatViews(state.ai.views);
-    dom.resultNewRecord.classList.toggle('hidden', !isNewRecord);
+    dom.resultNewRecord.classList.toggle('hidden', isMultiplayer || !isNewRecord);
 
     dom.statPlayerKoBonus.textContent = `+${formatViews(state.player.koBonusViews || 0)}`;
     dom.statAiKoBonus.textContent = `對手：+${formatViews(state.ai.koBonusViews || 0)}`;
@@ -188,7 +217,92 @@ export function showResultScreen({ state, isWin, isTie, reason, isNewRecord }) {
     dom.statAiPlays.textContent = `對手：${state.ai.tastyEaten || 0} / ${state.ai.spicyFedCount || 0}`;
 
     dom.statPlayerItems.textContent = `${state.player.itemsUsed || 0} 次`;
-    dom.statHighscore.textContent = `最高紀錄：${formatViews(getHighScore())}`;
+    dom.statHighscore.textContent = isMultiplayer
+        ? '多人連線對戰不計入單人最高分'
+        : `最高紀錄：${formatViews(getHighScore())}`;
+
+    dom.resultRematchStatus.classList.add('hidden');
+    dom.resultRematchStatus.textContent = '';
+    dom.btnResultReplay.disabled = false;
+    if (isMultiplayer) {
+        dom.resultReplayTitle.textContent = '再拍一集 (Rematch)';
+        dom.resultReplaySub.textContent = '雙方同意即可立即重開 Round 1';
+    } else {
+        dom.resultReplayTitle.textContent = '再拍一集 (New Game)';
+        dom.resultReplaySub.textContent = '立即重開 Round 1 挑戰更高觀看數';
+    }
+}
+
+export function updateRematchUI({ selfReady, opponentReady, opponentConnected }) {
+    if (!opponentConnected) {
+        dom.resultRematchStatus.textContent = '⚠️ 對手已離開房間，請返回首頁或重新配對';
+        dom.resultRematchStatus.classList.remove('hidden');
+        dom.btnResultReplay.disabled = true;
+        return;
+    }
+    if (selfReady && !opponentReady) {
+        dom.resultRematchStatus.textContent = '⏳ 已送出再戰請求，等待對手確認中...';
+        dom.resultRematchStatus.classList.remove('hidden');
+        dom.btnResultReplay.disabled = true;
+    } else if (!selfReady && opponentReady) {
+        dom.resultRematchStatus.textContent = '🔥 對手已要求再拍一集！點擊下方按鈕立即開戰';
+        dom.resultRematchStatus.classList.remove('hidden');
+        dom.btnResultReplay.disabled = false;
+    }
+}
+
+export function openMultiplayerModal() {
+    dom.modalMultiplayer.classList.remove('hidden');
+}
+
+export function closeMultiplayerModal() {
+    dom.modalMultiplayer.classList.add('hidden');
+}
+
+export function showMpJoinPanel() {
+    dom.mpJoinPanel.classList.remove('hidden');
+    dom.mpWaitingPanel.classList.add('hidden');
+    dom.btnMpConnect.disabled = false;
+}
+
+export function showMpWaitingPanel(roomCode) {
+    dom.mpJoinPanel.classList.add('hidden');
+    dom.mpWaitingPanel.classList.remove('hidden');
+    dom.mpWaitingRoomCode.textContent = roomCode;
+}
+
+export function setMpLobbyError(msg) {
+    if (!msg) {
+        dom.mpLobbyError.classList.add('hidden');
+        dom.mpLobbyError.textContent = '';
+        return;
+    }
+    dom.mpLobbyError.textContent = msg;
+    dom.mpLobbyError.classList.remove('hidden');
+}
+
+export function updateMpTurnTimer(secondsLeft, isPlayerTurn, maxSeconds = 40) {
+    const clamped = Math.max(0, Math.min(maxSeconds, Math.ceil(secondsLeft)));
+    const pct = Math.max(0, Math.min(100, (secondsLeft / maxSeconds) * 100));
+    dom.mpTurnTimerWrap.classList.remove('hidden');
+    dom.mpTurnTimerWrap.classList.toggle('is-urgent', clamped <= 10);
+    dom.mpTimerLabel.textContent = isPlayerTurn ? '⏱️ 你的回合倒數' : '⏱️ 對手思考倒數';
+    dom.mpTimerSeconds.textContent = `${clamped}s`;
+    dom.mpTimerFill.style.width = `${pct}%`;
+}
+
+export function hideMpTurnTimer() {
+    dom.mpTurnTimerWrap.classList.add('hidden');
+}
+
+export function updateMpDisconnectBanner(secondsLeft) {
+    const clamped = Math.max(0, Math.ceil(secondsLeft));
+    dom.mpDisconnectSeconds.textContent = String(clamped);
+    dom.mpDisconnectBanner.classList.remove('hidden');
+}
+
+export function hideMpDisconnectBanner() {
+    dom.mpDisconnectBanner.classList.add('hidden');
 }
 
 export function refreshHomeMenu() {
@@ -361,12 +475,19 @@ function renderItemsRow(container, participant, isPlayer, state, onUsePlayerItem
     container.replaceChildren(frag);
 }
 
-export function renderGame(state, onUsePlayerItem, revealAll = false) {
+export function renderGame(state, onUsePlayerItem, revealAll = false, roomCode = '') {
     const cfg = ROUND_CONFIGS[state.round];
+    if (state.isMultiplayer && roomCode) {
+        dom.roomPill.textContent = `房號 ${roomCode}`;
+        dom.roomPill.classList.remove('hidden');
+    } else {
+        dom.roomPill.classList.add('hidden');
+    }
     dom.roundPill.textContent = `Round ${state.round}/3 · ${cfg.dishName}`;
     dom.platePill.textContent = `第 ${state.plateCount} / ${MAX_PLATES_PER_ROUND} 盤`;
 
-    // AI 面板
+    // AI / 對手面板
+    dom.aiName.textContent = state.ai.name;
     dom.aiAvatar.textContent = getParticipantAvatar(state.ai, true);
     dom.aiViews.textContent = formatViews(state.ai.views);
     const aiMult = getComboMultiplier(state.ai.combo);
@@ -381,6 +502,7 @@ export function renderGame(state, onUsePlayerItem, revealAll = false) {
     renderItemsRow(dom.aiItemsGrid, state.ai, false, state, onUsePlayerItem);
 
     // 玩家面板
+    dom.playerName.textContent = state.player.name;
     dom.playerAvatar.textContent = getParticipantAvatar(state.player, false);
     dom.playerViews.textContent = formatViews(state.player.views);
     const playerMult = getComboMultiplier(state.player.combo);
@@ -394,12 +516,17 @@ export function renderGame(state, onUsePlayerItem, revealAll = false) {
     dom.playerTurnBadge.classList.toggle('hidden', state.turn !== 'player');
     renderItemsRow(dom.playerItemsGrid, state.player, true, state, onUsePlayerItem);
 
-    // 中央盤面計數
+    // 中央盤面計數（多人模式採用 Server 裁剪後的公開計數，避免洩漏調料粉反轉）
     let spicyLeft = 0;
     let tastyLeft = 0;
-    for (const d of state.queue) {
-        if (d === 'spicy') spicyLeft++;
-        else tastyLeft++;
+    if (state.isMultiplayer && !revealAll) {
+        spicyLeft = state.publicRemainingSpicy ?? 0;
+        tastyLeft = state.publicRemainingTasty ?? 0;
+    } else {
+        for (const d of state.queue) {
+            if (d === 'spicy') spicyLeft++;
+            else tastyLeft++;
+        }
     }
     dom.plateSpicyEmoji.textContent = cfg.spicyEmoji;
     dom.plateTastyEmoji.textContent = cfg.tastyEmoji;

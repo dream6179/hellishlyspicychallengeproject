@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211h';
+} from './constants.js?v=20261211j';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,33 +21,59 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211h';
-import { soundEngine } from './audio.js?v=20261211h';
-import { decideAiAction } from './ai.js?v=20261211h';
+} from './state.js?v=20261211j';
+import { soundEngine } from './audio.js?v=20261211j';
+import { decideAiAction } from './ai.js?v=20261211j';
+import {
+    MultiplayerClient,
+    generateRoomCode,
+    getRandomNickname,
+    getSavedNickname,
+    isValidRoomCode,
+} from './multiplayer.js?v=20261211j';
 import {
     closeChopsticksModal,
+    closeMultiplayerModal,
     closeSettingsModal,
     dom,
     formatViews,
+    hideMpDisconnectBanner,
+    hideMpTurnTimer,
     openChopsticksModal,
+    openMultiplayerModal,
     openSettingsModal,
     refreshHomeMenu,
     renderGame,
     renderTutorialItemsCatalog,
     setDirectorMessage,
+    setMpLobbyError,
     showGameScreen,
     showHomeScreen,
+    showMpJoinPanel,
+    showMpWaitingPanel,
     showResultScreen,
     showStageFx,
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js?v=20261211h';
+    updateMpDisconnectBanner,
+    updateMpTurnTimer,
+    updateRematchUI,
+} from './ui.js?v=20261211j';
 
+let gameMode = 'single'; // 'single' | 'multiplayer'
 let gameState = null;
 let aiTimeoutId = null;
 let lastResultSummary = null;
 let deferredInstallPrompt = null;
+
+// 多人模式執行期狀態
+let mpClient = null;
+let mpRoomCode = '';
+let mpTurnDeadline = null;
+let mpDisconnectDeadline = null;
+let mpTimerIntervalId = null;
+let mpEventChain = Promise.resolve();
 
 function setupPwa() {
     if ('serviceWorker' in navigator) {
@@ -123,14 +149,14 @@ function syncBgmTension() {
 
 function renderCurrent() {
     if (!gameState) return;
-    renderGame(gameState, handlePlayerItemClick, false);
+    renderGame(gameState, handlePlayerItemClick, false, mpRoomCode);
 }
 
 /**
- * 執行自動存檔（僅於玩家可自由操作、未凍結且無動畫鎖時觸發）
+ * 執行自動存檔（僅限單人模式，且於玩家可自由操作、未凍結且無動畫鎖時觸發）
  */
 function tryAutoSave() {
-    if (!gameState) return;
+    if (gameMode !== 'single' || !gameState) return;
     if (
         gameState.phase === 'playing' &&
         !gameState.isAnimating &&
@@ -139,6 +165,41 @@ function tryAutoSave() {
     ) {
         saveGameState(gameState);
     }
+}
+
+function stopMpTimers() {
+    if (mpTimerIntervalId) {
+        clearInterval(mpTimerIntervalId);
+        mpTimerIntervalId = null;
+    }
+    mpTurnDeadline = null;
+    mpDisconnectDeadline = null;
+    hideMpTurnTimer();
+    hideMpDisconnectBanner();
+}
+
+function startMpTimerLoop() {
+    if (mpTimerIntervalId) clearInterval(mpTimerIntervalId);
+    mpTimerIntervalId = setInterval(() => {
+        if (gameMode !== 'multiplayer' || !gameState || gameState.phase !== 'playing') {
+            stopMpTimers();
+            return;
+        }
+        const now = Date.now();
+        if (mpDisconnectDeadline) {
+            hideMpTurnTimer();
+            const left = (mpDisconnectDeadline - now) / 1000;
+            updateMpDisconnectBanner(left);
+            return;
+        }
+        hideMpDisconnectBanner();
+        if (mpTurnDeadline) {
+            const left = (mpTurnDeadline - now) / 1000;
+            updateMpTurnTimer(left, gameState.turn === 'player', 40);
+        } else {
+            hideMpTurnTimer();
+        }
+    }, 250);
 }
 
 /**
@@ -259,6 +320,8 @@ function finishGame(winnerKey, reason) {
     soundEngine.playFanfare(isWin || isTie);
 
     lastResultSummary = {
+        isMultiplayer: false,
+        opponentName: gameState.ai.name,
         isWin,
         isTie,
         isNewRecord,
@@ -277,7 +340,377 @@ function finishGame(winnerKey, reason) {
         isTie,
         reason,
         isNewRecord,
+        isMultiplayer: false,
     });
+}
+
+/**
+ * 多人模式終局結算（絕不覆寫單人存檔與單人最高觀看數）
+ */
+function finishMultiplayerGame(finalState) {
+    stopMpTimers();
+    gameState = finalState;
+    gameState.phase = 'ended';
+    gameState.isAnimating = false;
+    soundEngine.setTenseMode(false);
+
+    const isTie = finalState.winner === 'tie';
+    const isWin = finalState.winner === 'player';
+    soundEngine.playFanfare(isWin || isTie);
+
+    lastResultSummary = {
+        isMultiplayer: true,
+        opponentName: finalState.ai.name,
+        isWin,
+        isTie,
+        isNewRecord: false,
+        playerViews: finalState.player.views,
+        aiViews: finalState.ai.views,
+        maxComboMult: getComboMultiplier(finalState.player.maxCombo || 0).toFixed(1),
+        spicyFedCount: finalState.player.spicyFedCount || 0,
+        tastyEaten: finalState.player.tastyEaten || 0,
+        koBonusViews: finalState.player.koBonusViews || 0,
+    };
+
+    renderCurrent();
+    showResultScreen({
+        state: finalState,
+        isWin,
+        isTie,
+        reason: finalState.winReason || '對局結束！',
+        isNewRecord: false,
+        isMultiplayer: true,
+    });
+}
+
+/**
+ * 依序播放多人伺服器回傳的事件動畫，完成後套用最新遮罩 state 並解除操作鎖
+ */
+function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect = false) {
+    mpEventChain = mpEventChain.then(async () => {
+        if (gameMode !== 'multiplayer') return;
+
+        // 重連直接瞬間同步最新狀態
+        if (isReconnect) {
+            gameState = nextState;
+            gameState.isAnimating = false;
+            syncBgmTension();
+            showGameScreen();
+            renderCurrent();
+            mpTurnDeadline = turnDeadline;
+            startMpTimerLoop();
+            setDirectorMessage('已重新連線並同步最新戰況！');
+            return;
+        }
+
+        if (!gameState) {
+            gameState = nextState;
+        }
+        gameState.isAnimating = true;
+        renderCurrent();
+
+        const actorLabel = (key) => (key === 'player' ? nextState.player.name : nextState.ai.name);
+        const oppLabel = (key) => (key === 'player' ? nextState.ai.name : nextState.player.name);
+
+        for (const ev of events || []) {
+            if (gameMode !== 'multiplayer') return;
+
+            switch (ev.kind) {
+                case 'ITEM_STOLEN': {
+                    const def = ITEM_DEFS[ev.stolenItemId];
+                    soundEngine.playItemUse();
+                    showToast(`🥢 ${actorLabel(ev.actor)}偷走了對手的【${def?.name || '道具'}】並立即發動！`);
+                    await wait(650);
+                    break;
+                }
+
+                case 'ITEM_USED': {
+                    const actorName = actorLabel(ev.actor);
+                    const isSelf = ev.actor === 'player';
+                    if (ev.itemId === 'spoon') {
+                        soundEngine.playItemUse();
+                        if (isSelf && ev.secretDish) {
+                            const lbl = ev.secretDish === 'spicy' ? '🔥 超辣料理' : '🧀 美味料理';
+                            showStageFx(`🥄 第 1 顆是：${lbl}`, ev.secretDish === 'spicy' ? 'spicy' : 'tasty');
+                            setDirectorMessage(`你用偷聞小湯匙偷看第 1 顆：確認是【${lbl}】！`);
+                        } else {
+                            showStageFx(`🥄 ${actorName}偷聞了第 1 顆…`, 'info');
+                            setDirectorMessage(`${actorName}使用了偷聞小湯匙查看第 1 顆料理！`);
+                        }
+                    } else if (ev.itemId === 'cameraman') {
+                        const isSpicy = ev.revealedDish === 'spicy';
+                        if (isSpicy) soundEngine.playSpicyAlarm();
+                        else soundEngine.playCrunchTasty();
+                        const lbl = isSpicy ? '🔥 超辣料理' : '🧀 美味料理';
+                        showStageFx(`🎥 攝影師吃掉 ${lbl}！(+200)`, isSpicy ? 'spicy' : 'tasty');
+                        setDirectorMessage(`${actorName}把第 1 顆塞給攝影師吃，結果是【${lbl}】！觀看數 +200。`);
+                    } else if (ev.itemId === 'shaved_ice') {
+                        soundEngine.playFreezeDing();
+                        showStageFx(`🍧 ${oppLabel(ev.actor)} 被凍結下回合！`, 'info');
+                        setDirectorMessage(`${actorName}端出巨無霸挫冰！${oppLabel(ev.actor)}下回合將跳過。`);
+                    } else if (ev.itemId === 'chili_oil') {
+                        soundEngine.playItemUse();
+                        showStageFx('🌶️ 辣度加倍！本顆 2x 傷害！', 'spicy');
+                        setDirectorMessage(`${actorName}淋上隱藏版辣油！本顆若為超辣造成 2 點傷害！`);
+                    } else if (ev.itemId === 'sponsor_milk') {
+                        soundEngine.playMilkGulp();
+                        showStageFx('🥛 喝鮮奶解辣！耐辣 +1', 'tasty');
+                        setDirectorMessage(`${actorName}喝下贊助商鮮奶，回復 1 點耐辣值！`);
+                    } else if (ev.itemId === 'magic_powder') {
+                        soundEngine.playItemUse();
+                        showStageFx('🧂 偷偷撒入整人調料粉！', 'info');
+                        setDirectorMessage(`${actorName}對第 1 顆撒了整人調料粉，屬性已暗中反轉！`);
+                    } else if (ev.itemId === 'director_cue') {
+                        soundEngine.playItemUse();
+                        if (isSelf && ev.secretDish !== undefined) {
+                            const lbl = ev.secretDish === 'spicy' ? '🔥 超辣' : '🧀 美味';
+                            showStageFx(`📱 第 #${ev.secretIndex + 1} 顆是 ${lbl}！`, ev.secretDish === 'spicy' ? 'spicy' : 'tasty');
+                            setDirectorMessage(`導播暗號卡密報：盤面第 ${ev.secretIndex + 1} 顆是【${lbl}】！`);
+                        } else {
+                            showStageFx(`📱 ${actorName}收到導播暗號！`, 'info');
+                            setDirectorMessage(`${actorName}查看了導播暗號卡，記下了某顆料理情報。`);
+                        }
+                    } else if (ev.itemId === 'shuffle_plate') {
+                        dom.turntableStage.classList.add('is-spinning');
+                        soundEngine.playWheelSpin();
+                        showStageFx('🎰 轉盤大洗牌！', 'info');
+                        setDirectorMessage(`${actorName}轉動中央轉盤，剩餘料理重新洗牌！`);
+                        await wait(680);
+                        dom.turntableStage.classList.remove('is-spinning');
+                        break;
+                    }
+                    await wait(700);
+                    break;
+                }
+
+                case 'DISH_EATEN': {
+                    const actorName = actorLabel(ev.actor);
+                    const oppName = oppLabel(ev.actor);
+                    const timeoutPrefix = ev.isAutoTimeout ? '⏱️ 回合超時！' : '';
+                    if (ev.mode === 'eatSelf') {
+                        if (ev.dish === 'tasty') {
+                            soundEngine.playCrunchTasty();
+                            setTimeout(() => soundEngine.playScoreTick(), 180);
+                            showStageFx(
+                                `😋 美味！+${formatViews(ev.gainedViews)} (${getComboMultiplier(ev.newCombo).toFixed(1)}x)`,
+                                'tasty'
+                            );
+                            setDirectorMessage(`${timeoutPrefix}${actorName}吃下美味料理，觀看數 +${formatViews(ev.gainedViews)}，換邊！`);
+                        } else {
+                            soundEngine.playSpicyAlarm();
+                            showStageFx(`🔥 噴火啦！-${ev.dmg} 耐辣 (+300)`, 'spicy');
+                            setDirectorMessage(`${timeoutPrefix}${actorName}吃到超辣扣 ${ev.dmg} 點耐辣！獲得 300 效果獎。`);
+                        }
+                    } else {
+                        if (ev.dish === 'spicy') {
+                            if (ev.actor === 'player') soundEngine.playPrankSuccess();
+                            else soundEngine.playSpicyAlarm();
+                            showStageFx(`😈 整人成功！-${ev.dmg} 耐辣 (+${formatViews(ev.gainedViews)})`, 'tasty');
+                            setDirectorMessage(`${actorName}成功請${oppName}吃超辣！觀看數狂飆 +${formatViews(ev.gainedViews)}！`);
+                        } else {
+                            soundEngine.playCrunchTasty();
+                            showStageFx('😅 安全過關！對手吃到美味', 'info');
+                            setDirectorMessage(`${actorName}請客失敗，${oppName}安全吃下美味料理！`);
+                        }
+                    }
+                    await wait(900);
+                    break;
+                }
+
+                case 'NO_WATER_BAN': {
+                    soundEngine.setTenseMode(true);
+                    soundEngine.playWarningBan();
+                    showToast('🚫 導播舉牌：「乾爹鮮奶喝完了！」全場禁水令生效，雙方鮮奶永久失效！', 3400);
+                    await wait(700);
+                    break;
+                }
+
+                case 'KO_BONUS': {
+                    soundEngine.playScoreTick();
+                    showStageFx(
+                        `🏆 KO 加分！剩餘 ${ev.remainingHp} 耐辣 +${formatViews(ev.koBonus)}`,
+                        ev.survivor === 'player' ? 'tasty' : 'info'
+                    );
+                    showToast(
+                        `🔥 ${actorLabel(ev.survivor)}擊倒對手！剩餘 ${ev.remainingHp} 點耐辣額外 +${formatViews(ev.koBonus)} 觀看數！`,
+                        2800
+                    );
+                    await wait(900);
+                    break;
+                }
+
+                case 'ROUND_CHANGE': {
+                    showStageFx(`進入 Round ${ev.round} · ${ev.dishName}！`, 'info');
+                    setDirectorMessage(`${ev.reason} 即將進入 Round ${ev.round}【${ev.dishName}】！`);
+                    await wait(1200);
+                    break;
+                }
+
+                case 'NEW_PLATE': {
+                    const previewQueue = [
+                        ...Array(ev.spicyCount).fill('spicy'),
+                        ...Array(ev.tastyCount).fill('tasty'),
+                    ];
+                    const previewState = {
+                        ...nextState,
+                        round: ev.round,
+                        plateCount: ev.plateCount,
+                        queue: previewQueue,
+                        isAnimating: true,
+                    };
+                    setDirectorMessage(
+                        `Round ${ev.round} 第 ${ev.plateCount} 盤【${ev.dishName}】明牌公開：${ev.spicyCount} 顆超辣、${ev.tastyCount} 顆美味！`
+                    );
+                    dom.clocheCover.classList.add('hidden');
+                    renderGame(previewState, handlePlayerItemClick, true, mpRoomCode);
+                    await wait(2000);
+                    if (gameMode !== 'multiplayer') return;
+
+                    dom.clocheLabel.textContent = '蓋上餐蓋旋轉洗牌中...';
+                    dom.clocheCover.classList.remove('hidden');
+                    dom.turntableStage.classList.add('is-spinning');
+                    soundEngine.playWheelSpin();
+                    renderGame({ ...nextState, isAnimating: true }, handlePlayerItemClick, false, mpRoomCode);
+                    await wait(700);
+                    if (gameMode !== 'multiplayer') return;
+
+                    dom.turntableStage.classList.remove('is-spinning');
+                    dom.clocheCover.classList.add('hidden');
+                    break;
+                }
+
+                case 'FREEZE_SKIP': {
+                    soundEngine.playFreezeDing();
+                    showStageFx(`❄️ ${actorLabel(ev.target)} Brain Freeze 跳過回合！`, 'info');
+                    setDirectorMessage(`${actorLabel(ev.target)}觸發 Brain Freeze 凍結，跳過本回合並解除！`);
+                    await wait(850);
+                    break;
+                }
+
+                case 'GAME_OVER': {
+                    finishMultiplayerGame(nextState);
+                    return;
+                }
+            }
+        }
+
+        if (gameMode !== 'multiplayer') return;
+        if (nextState.phase === 'ended') {
+            finishMultiplayerGame(nextState);
+            return;
+        }
+
+        gameState = nextState;
+        gameState.isAnimating = false;
+        syncBgmTension();
+        setDirectorMessage(
+            gameState.turn === 'player'
+                ? '輪到你的回合！可使用道具，或決定自己先吃／請對手吃。'
+                : `輪到 ${gameState.ai.name} 思考下一步...`
+        );
+        renderCurrent();
+        mpTurnDeadline = turnDeadline;
+        startMpTimerLoop();
+    });
+}
+
+function ensureMpClient() {
+    if (mpClient) return mpClient;
+    mpClient = new MultiplayerClient({
+        onConnectionChange(status) {
+            if (status === 'connecting') {
+                dom.btnMpConnect.disabled = true;
+                setMpLobbyError('');
+            } else if (status === 'reconnecting') {
+                showToast('📡 訊號波動，正在嘗試重新連線...', 2200);
+            } else if (status === 'disconnected') {
+                dom.btnMpConnect.disabled = false;
+            }
+        },
+        onWaiting(msg) {
+            mpRoomCode = msg.roomCode;
+            showMpWaitingPanel(msg.roomCode);
+        },
+        onMatchStart(msg) {
+            mpRoomCode = msg.roomCode;
+            gameMode = 'multiplayer';
+            mpDisconnectDeadline = null;
+            hideMpDisconnectBanner();
+            closeMultiplayerModal();
+            showGameScreen();
+
+            try {
+                soundEngine.init();
+                soundEngine.startBgm();
+            } catch {
+                // ignore
+            }
+
+            enqueueMultiplayerEvents(msg.events, msg.state, msg.turnDeadline, Boolean(msg.isReconnect));
+        },
+        onActionResult(msg) {
+            if (gameMode !== 'multiplayer') return;
+            mpDisconnectDeadline = null;
+            hideMpDisconnectBanner();
+            enqueueMultiplayerEvents(msg.events, msg.state, msg.turnDeadline, false);
+        },
+        onOpponentDisconnected(msg) {
+            if (gameMode !== 'multiplayer') return;
+            mpTurnDeadline = null;
+            mpDisconnectDeadline = msg.deadline || Date.now() + 30_000;
+            startMpTimerLoop();
+            showToast('⚠️ 對手訊號中斷，等待重連（30 秒）...', 3000);
+        },
+        onOpponentReconnected(msg) {
+            if (gameMode !== 'multiplayer') return;
+            mpDisconnectDeadline = null;
+            hideMpDisconnectBanner();
+            if (msg.state) {
+                gameState = msg.state;
+                gameState.isAnimating = false;
+                renderCurrent();
+            }
+            mpTurnDeadline = msg.turnDeadline;
+            startMpTimerLoop();
+            showToast('✅ 對手已重新連線，繼續拍片！');
+        },
+        onOpponentLeft(msg) {
+            if (gameMode !== 'multiplayer') return;
+            showToast(`🚪 ${msg.message || '對手已離開房間'}`);
+            if (gameState && gameState.phase === 'ended') {
+                updateRematchUI({ selfReady: false, opponentReady: false, opponentConnected: false });
+            }
+        },
+        onRematchStatus(msg) {
+            updateRematchUI(msg);
+        },
+        onError(err) {
+            dom.btnMpConnect.disabled = false;
+            const message = err?.message || '多人連線發生錯誤';
+            if (!dom.modalMultiplayer.classList.contains('hidden')) {
+                setMpLobbyError(message);
+                showMpJoinPanel();
+            } else {
+                showToast(`⚠️ ${message}`, 3200);
+                if (gameState && gameMode === 'multiplayer' && gameState.phase === 'playing') {
+                    gameState.isAnimating = false;
+                    renderCurrent();
+                }
+            }
+        },
+    });
+    return mpClient;
+}
+
+function exitMultiplayerSession() {
+    stopMpTimers();
+    if (mpClient) {
+        mpClient.leave();
+    }
+    mpRoomCode = '';
+    gameMode = 'single';
+    gameState = null;
+    soundEngine.setTenseMode(false);
 }
 
 /**
@@ -674,8 +1107,21 @@ function handlePlayerItemClick(itemIndex) {
 
     if (itemId === 'chopsticks') {
         openChopsticksModal(gameState, (stealIndex) => {
-            executeItemUse('player', itemIndex, stealIndex);
+            if (gameMode === 'multiplayer') {
+                gameState.isAnimating = true;
+                renderCurrent();
+                mpClient?.sendUseItem(itemIndex, stealIndex);
+            } else {
+                executeItemUse('player', itemIndex, stealIndex);
+            }
         });
+        return;
+    }
+
+    if (gameMode === 'multiplayer') {
+        gameState.isAnimating = true;
+        renderCurrent();
+        mpClient?.sendUseItem(itemIndex);
         return;
     }
 
@@ -683,6 +1129,8 @@ function handlePlayerItemClick(itemIndex) {
 }
 
 async function handleNewGame() {
+    exitMultiplayerSession();
+    gameMode = 'single';
     tryLockPortraitOrientation();
     clearSavedGameState();
     gameState = createInitialGameState();
@@ -705,6 +1153,8 @@ function handleContinueGame() {
         refreshHomeMenu();
         return;
     }
+    exitMultiplayerSession();
+    gameMode = 'single';
     tryLockPortraitOrientation();
 
     gameState = saved;
@@ -776,11 +1226,12 @@ async function handleShareResult() {
     }
 
     const r = lastResultSummary;
+    const vsLabel = r.isMultiplayer ? `${r.opponentName}` : '對手';
     const headline = r.isTie
-        ? '🤝 我在《地獄辣度挑戰企劃》跟對手殺到觀看數完全平手！'
+        ? `🤝 我在《地獄辣度挑戰企劃》跟${vsLabel}殺到觀看數完全平手！`
         : r.isWin
-            ? '🏆 我在《地獄辣度挑戰企劃》奪下本集【耐辣王】稱號！'
-            : '🌶️ 我在《地獄辣度挑戰企劃》被魔鬼辣逼到噴火，誰來幫我報仇！';
+            ? `🏆 我在《地獄辣度挑戰企劃》擊敗${vsLabel}，奪下本集【耐辣王】稱號！`
+            : `🌶️ 我在《地獄辣度挑戰企劃》被魔鬼辣逼到噴火，誰來幫我報仇！`;
 
     const recordLine = r.isNewRecord ? '✨ 剛剛還刷新了個人最高觀看數紀錄！\n' : '';
     const koLine = r.koBonusViews > 0 ? ` ｜ 🏆 KO耐辣加分 +${formatViews(r.koBonusViews)}` : '';
@@ -790,7 +1241,7 @@ async function handleShareResult() {
 
     const resultText =
         `${headline}\n` +
-        `📺 本集總觀看數：${formatViews(r.playerViews)}（對手 ${formatViews(r.aiViews)}）\n` +
+        `📺 本集總觀看數：${formatViews(r.playerViews)}（${vsLabel} ${formatViews(r.aiViews)}）\n` +
         recordLine +
         `🔥 最高連擊 ${r.maxComboMult}x ｜ 😈 整人成功 ${r.spicyFedCount} 次 ｜ 😋 美味 ${r.tastyEaten} 顆${koLine}\n` +
         inviteLine;
@@ -809,7 +1260,92 @@ function bindEvents() {
     dom.btnMultiplayer?.addEventListener('click', () => {
         soundEngine.init();
         soundEngine.playClick();
-        showToast('🔒 連線拍片功能籌備中！');
+        if (!dom.mpNicknameInput.value) {
+            dom.mpNicknameInput.value = getSavedNickname() || getRandomNickname();
+        }
+        setMpLobbyError('');
+        showMpJoinPanel();
+        openMultiplayerModal();
+    });
+
+    // 多人大廳按鈕事件
+    dom.btnCloseMp?.addEventListener('click', () => {
+        soundEngine.playClick();
+        if (!dom.mpWaitingPanel.classList.contains('hidden')) {
+            mpClient?.leave();
+        }
+        closeMultiplayerModal();
+    });
+
+    dom.btnMpRandomName?.addEventListener('click', () => {
+        soundEngine.playClick();
+        dom.mpNicknameInput.value = getRandomNickname();
+    });
+
+    dom.btnMpRandomRoom?.addEventListener('click', () => {
+        soundEngine.playClick();
+        dom.mpRoomInput.value = generateRoomCode();
+        setMpLobbyError('');
+    });
+
+    dom.mpRoomInput?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+    });
+
+    dom.btnMpConnect?.addEventListener('click', () => {
+        tryLockPortraitOrientation();
+        soundEngine.init();
+        soundEngine.playClick();
+        const code = dom.mpRoomInput.value.trim();
+        const nick = dom.mpNicknameInput.value.trim() || getRandomNickname();
+        if (!isValidRoomCode(code)) {
+            setMpLobbyError('請輸入 4～6 位純數字房號（例如 8848）！');
+            return;
+        }
+        setMpLobbyError('');
+        const client = ensureMpClient();
+        client.connect(code, nick);
+    });
+
+    dom.btnMpCopyCode?.addEventListener('click', async () => {
+        soundEngine.playClick();
+        try {
+            await navigator.clipboard.writeText(mpRoomCode);
+            showToast(`📋 已複製房號：${mpRoomCode}`);
+        } catch {
+            showToast(`房號：${mpRoomCode}`);
+        }
+    });
+
+    dom.btnMpCopyLink?.addEventListener('click', async () => {
+        soundEngine.playClick();
+        const inviteUrl = `${GAME_URL}/?room=${encodeURIComponent(mpRoomCode)}`;
+        const text = `🌶️ 來跟我雙人即時對戰《地獄辣度挑戰企劃》！房號：${mpRoomCode}\n${inviteUrl}`;
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: '《地獄辣度挑戰企劃》雙人邀請',
+                    text: `來跟我即時對決！輸入房號 ${mpRoomCode} 立即開拍！`,
+                    url: inviteUrl,
+                });
+                return;
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        try {
+            await navigator.clipboard.writeText(text);
+            showToast('✅ 已複製邀請連結！');
+        } catch {
+            showToast(`邀請網址：${inviteUrl}`);
+        }
+    });
+
+    dom.btnMpCancelWait?.addEventListener('click', () => {
+        soundEngine.playClick();
+        mpClient?.leave();
+        showMpJoinPanel();
+        closeMultiplayerModal();
     });
 
     dom.btnTutorialSettings?.addEventListener('click', () => {
@@ -827,21 +1363,37 @@ function bindEvents() {
     dom.btnBackHome?.addEventListener('click', () => {
         soundEngine.playClick();
         clearPendingAiTimer();
-        tryAutoSave();
-        gameState = null;
-        soundEngine.setTenseMode(false);
+        if (gameMode === 'multiplayer') {
+            exitMultiplayerSession();
+        } else {
+            tryAutoSave();
+            gameState = null;
+            soundEngine.setTenseMode(false);
+        }
         showHomeScreen();
     });
 
     dom.btnEatSelf?.addEventListener('click', () => {
         if (!gameState || gameState.isAnimating || gameState.turn !== 'player') return;
         soundEngine.playClick();
+        if (gameMode === 'multiplayer') {
+            gameState.isAnimating = true;
+            renderCurrent();
+            mpClient?.sendEat('eatSelf');
+            return;
+        }
         resolveEatAction('player', 'eatSelf');
     });
 
     dom.btnFeedOpponent?.addEventListener('click', () => {
         if (!gameState || gameState.isAnimating || gameState.turn !== 'player') return;
         soundEngine.playClick();
+        if (gameMode === 'multiplayer') {
+            gameState.isAnimating = true;
+            renderCurrent();
+            mpClient?.sendEat('feedOpponent');
+            return;
+        }
         resolveEatAction('player', 'feedOpponent');
     });
 
@@ -866,11 +1418,23 @@ function bindEvents() {
         closeChopsticksModal();
     });
 
-    dom.btnResultReplay?.addEventListener('click', handleNewGame);
+    dom.btnResultReplay?.addEventListener('click', () => {
+        if (gameMode === 'multiplayer') {
+            soundEngine.playClick();
+            mpClient?.sendRematch();
+            updateRematchUI({ selfReady: true, opponentReady: false, opponentConnected: true });
+            return;
+        }
+        handleNewGame();
+    });
     dom.btnResultShare?.addEventListener('click', handleShareResult);
     dom.btnResultHome?.addEventListener('click', () => {
         soundEngine.playClick();
-        gameState = null;
+        if (gameMode === 'multiplayer') {
+            exitMultiplayerSession();
+        } else {
+            gameState = null;
+        }
         showHomeScreen();
     });
 
@@ -926,6 +1490,16 @@ function bootstrap() {
         syncSettingsModalUI(soundEngine.getSettings());
         bindEvents();
         showHomeScreen();
+
+        // 若網址帶有 ?room=xxxx 邀請參數，自動預填並開啟多人大廳
+        const roomParam = new URLSearchParams(window.location.search).get('room');
+        if (roomParam && isValidRoomCode(roomParam)) {
+            dom.mpNicknameInput.value = getSavedNickname() || getRandomNickname();
+            dom.mpRoomInput.value = roomParam;
+            setMpLobbyError('');
+            showMpJoinPanel();
+            openMultiplayerModal();
+        }
     } catch (err) {
         console.error('初始化遊戲失敗:', err);
         showToast('⚠️ 畫面初始化異常，請重新整理頁面');
