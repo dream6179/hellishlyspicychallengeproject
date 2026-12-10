@@ -8,6 +8,7 @@ export const STORAGE_KEYS = {
 
 export const MAX_ITEMS = 6;
 export const MAX_PLATES_PER_ROUND = 3;
+export const KO_HP_BONUS_PER_POINT = 1000;
 
 export const ROUND_CONFIGS = {
     1: {
@@ -16,7 +17,7 @@ export const ROUND_CONFIGS = {
         dishEmoji: '🐙',
         spicyEmoji: '🔥',
         tastyEmoji: '🧀',
-        maxHp: 2,
+        maxHp: 3,
         itemsPerPlate: 0,
         minTotal: 3,
         maxTotal: 4,
@@ -29,7 +30,7 @@ export const ROUND_CONFIGS = {
         dishEmoji: '🍣',
         spicyEmoji: '🔥',
         tastyEmoji: '🍣',
-        maxHp: 4,
+        maxHp: 5,
         itemsPerPlate: 2,
         minTotal: 5,
         maxTotal: 6,
@@ -42,7 +43,7 @@ export const ROUND_CONFIGS = {
         dishEmoji: '🍔',
         spicyEmoji: '🌶️',
         tastyEmoji: '🍔',
-        maxHp: 5,
+        maxHp: 6,
         itemsPerPlate: 3,
         minTotal: 6,
         maxTotal: 8,

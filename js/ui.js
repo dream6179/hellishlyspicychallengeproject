@@ -15,6 +15,7 @@ import {
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
     gameScreen: document.getElementById('game-screen'),
+    resultScreen: document.getElementById('result-screen'),
     topbarRoundInfo: document.getElementById('topbar-round-info'),
     roundPill: document.getElementById('round-pill'),
     platePill: document.getElementById('plate-pill'),
@@ -85,14 +86,22 @@ export const dom = {
     btnCancelChopsticks: document.getElementById('btn-cancel-chopsticks'),
     chopsticksChoices: document.getElementById('chopsticks-choices'),
 
-    modalResult: document.getElementById('modal-result'),
     resultBadge: document.getElementById('result-badge'),
     resultTitle: document.getElementById('result-title'),
     resultReason: document.getElementById('result-reason'),
     resultPlayerViews: document.getElementById('result-player-views'),
     resultAiViews: document.getElementById('result-ai-views'),
     resultNewRecord: document.getElementById('result-new-record'),
+    statPlayerKoBonus: document.getElementById('stat-player-ko-bonus'),
+    statAiKoBonus: document.getElementById('stat-ai-ko-bonus'),
+    statPlayerMaxCombo: document.getElementById('stat-player-max-combo'),
+    statAiMaxCombo: document.getElementById('stat-ai-max-combo'),
+    statPlayerPlays: document.getElementById('stat-player-plays'),
+    statAiPlays: document.getElementById('stat-ai-plays'),
+    statPlayerItems: document.getElementById('stat-player-items'),
+    statHighscore: document.getElementById('stat-highscore'),
     btnResultReplay: document.getElementById('btn-result-replay'),
+    btnResultShare: document.getElementById('btn-result-share'),
     btnResultHome: document.getElementById('btn-result-home'),
 
     toastContainer: document.getElementById('toast-container'),
@@ -131,6 +140,7 @@ export function setDirectorMessage(text) {
 export function showHomeScreen() {
     dom.homeScreen.classList.remove('hidden');
     dom.gameScreen.classList.add('hidden');
+    dom.resultScreen.classList.add('hidden');
     dom.topbarRoundInfo.classList.add('hidden');
     dom.btnBackHome.classList.add('hidden');
     refreshHomeMenu();
@@ -139,8 +149,45 @@ export function showHomeScreen() {
 export function showGameScreen() {
     dom.homeScreen.classList.add('hidden');
     dom.gameScreen.classList.remove('hidden');
+    dom.resultScreen.classList.add('hidden');
     dom.topbarRoundInfo.classList.remove('hidden');
     dom.btnBackHome.classList.remove('hidden');
+}
+
+export function showResultScreen({ state, isWin, isTie, reason, isNewRecord }) {
+    dom.homeScreen.classList.add('hidden');
+    dom.gameScreen.classList.add('hidden');
+    dom.resultScreen.classList.remove('hidden');
+    dom.topbarRoundInfo.classList.add('hidden');
+    dom.btnBackHome.classList.remove('hidden');
+
+    if (isTie) {
+        dom.resultBadge.textContent = '🤝 平手加碼特別企劃';
+        dom.resultTitle.textContent = '雙方觀看數完全平手！';
+    } else if (isWin) {
+        dom.resultBadge.textContent = '🏆 企劃大獲全勝';
+        dom.resultTitle.textContent = '恭喜成為本集《耐辣王》！';
+    } else {
+        dom.resultBadge.textContent = '🌶️ 挑戰遺憾落敗';
+        dom.resultTitle.textContent = '對手奪下本集《耐辣王》！';
+    }
+
+    dom.resultReason.textContent = reason;
+    dom.resultPlayerViews.textContent = formatViews(state.player.views);
+    dom.resultAiViews.textContent = formatViews(state.ai.views);
+    dom.resultNewRecord.classList.toggle('hidden', !isNewRecord);
+
+    dom.statPlayerKoBonus.textContent = `+${formatViews(state.player.koBonusViews || 0)}`;
+    dom.statAiKoBonus.textContent = `對手：+${formatViews(state.ai.koBonusViews || 0)}`;
+
+    dom.statPlayerMaxCombo.textContent = `${getComboMultiplier(state.player.maxCombo || 0).toFixed(1)}x`;
+    dom.statAiMaxCombo.textContent = `對手：${getComboMultiplier(state.ai.maxCombo || 0).toFixed(1)}x`;
+
+    dom.statPlayerPlays.textContent = `${state.player.tastyEaten || 0} / ${state.player.spicyFedCount || 0}`;
+    dom.statAiPlays.textContent = `對手：${state.ai.tastyEaten || 0} / ${state.ai.spicyFedCount || 0}`;
+
+    dom.statPlayerItems.textContent = `${state.player.itemsUsed || 0} 次`;
+    dom.statHighscore.textContent = `最高紀錄：${formatViews(getHighScore())}`;
 }
 
 export function refreshHomeMenu() {
@@ -442,27 +489,4 @@ export function openChopsticksModal(state, onSelectTarget) {
 
 export function closeChopsticksModal() {
     dom.modalChopsticks.classList.add('hidden');
-}
-
-export function openResultModal({ isWin, isTie, reason, playerViews, aiViews, isNewRecord }) {
-    if (isTie) {
-        dom.resultBadge.textContent = '🤝 平手加碼特別企劃';
-        dom.resultTitle.textContent = '雙方觀看數完全平手！';
-    } else if (isWin) {
-        dom.resultBadge.textContent = '🏆 企劃大獲全勝';
-        dom.resultTitle.textContent = '恭喜成為本集《耐辣王》！';
-    } else {
-        dom.resultBadge.textContent = '🌶️ 挑戰遺憾落敗';
-        dom.resultTitle.textContent = '對手奪下本集《耐辣王》！';
-    }
-
-    dom.resultReason.textContent = reason;
-    dom.resultPlayerViews.textContent = formatViews(playerViews);
-    dom.resultAiViews.textContent = formatViews(aiViews);
-    dom.resultNewRecord.classList.toggle('hidden', !isNewRecord);
-    dom.modalResult.classList.remove('hidden');
-}
-
-export function closeResultModal() {
-    dom.modalResult.classList.add('hidden');
 }

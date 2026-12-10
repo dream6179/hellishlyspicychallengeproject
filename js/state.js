@@ -36,6 +36,12 @@ function createParticipant(id, name, maxHp) {
         maxHp,
         views: 0,
         combo: 0,
+        maxCombo: 0,
+        koBonusViews: 0,
+        koCount: 0,
+        tastyEaten: 0,
+        spicyFedCount: 0,
+        itemsUsed: 0,
         items: [],
         isFrozen: false,
         noWaterBan: false,
@@ -255,6 +261,16 @@ export function loadSavedGameState() {
             return null;
         }
         parsed.isAnimating = false;
+        // 相容舊存檔補齊統計欄位
+        for (const key of ['player', 'ai']) {
+            const p = parsed[key];
+            p.maxCombo = p.maxCombo ?? p.combo ?? 0;
+            p.koBonusViews = p.koBonusViews ?? 0;
+            p.koCount = p.koCount ?? 0;
+            p.tastyEaten = p.tastyEaten ?? 0;
+            p.spicyFedCount = p.spicyFedCount ?? 0;
+            p.itemsUsed = p.itemsUsed ?? 0;
+        }
         return parsed;
     } catch {
         return null;

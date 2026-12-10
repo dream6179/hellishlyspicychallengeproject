@@ -1,6 +1,7 @@
 import {
     GAME_URL,
     ITEM_DEFS,
+    KO_HP_BONUS_PER_POINT,
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
@@ -25,12 +26,10 @@ import { soundEngine } from './audio.js';
 import { decideAiAction } from './ai.js';
 import {
     closeChopsticksModal,
-    closeResultModal,
     closeSettingsModal,
     dom,
     formatViews,
     openChopsticksModal,
-    openResultModal,
     openSettingsModal,
     refreshHomeMenu,
     renderGame,
@@ -38,6 +37,7 @@ import {
     setDirectorMessage,
     showGameScreen,
     showHomeScreen,
+    showResultScreen,
     showStageFx,
     showToast,
     switchSettingsTab,
@@ -46,6 +46,12 @@ import {
 
 let gameState = null;
 let aiTimeoutId = null;
+
+function tryLockPortraitOrientation() {
+    if (window.screen?.orientation?.lock) {
+        window.screen.orientation.lock('portrait').catch(() => {});
+    }
+}
 
 function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -207,12 +213,11 @@ function finishGame(winnerKey, reason) {
     soundEngine.playFanfare(isWin || isTie);
 
     renderCurrent();
-    openResultModal({
+    showResultScreen({
+        state: gameState,
         isWin,
         isTie,
         reason,
-        playerViews: gameState.player.views,
-        aiViews: gameState.ai.views,
         isNewRecord,
     });
 }
@@ -244,6 +249,8 @@ async function resolveEatAction(actorKey, mode) {
             const gained = Math.round(1000 * mult);
             actor.views += gained;
             actor.combo += 1;
+            actor.tastyEaten = (actor.tastyEaten || 0) + 1;
+            actor.maxCombo = Math.max(actor.maxCombo || 0, actor.combo);
             nextTurn = opponentKey; // 吃到正常料理不連莊，依然輪換給對手
 
             soundEngine.playCrunchTasty();
@@ -273,6 +280,7 @@ async function resolveEatAction(actorKey, mode) {
             const gained = 1500 + bonus;
             opponent.hp = Math.max(0, opponent.hp - dmg);
             actor.views += gained;
+            actor.spicyFedCount = (actor.spicyFedCount || 0) + 1;
             gameState.spicyMultiplier = 1;
 
             soundEngine.playSpicyAlarm();
@@ -307,20 +315,42 @@ async function resolveEatAction(actorKey, mode) {
  * 吃掉或被攝影師移除一顆料理後的共通檢查流程（步驟 ② ~ ⑤）
  */
 async function handlePostConsumptionFlow(intendedNextTurn) {
-    // ② 檢查是否有人 hp <= 0
+    // ② 檢查是否有人 hp <= 0（KO 時依勝方剩餘耐辣值給予額外觀看數加分）
     if (gameState.player.hp <= 0 || gameState.ai.hp <= 0) {
         const knockedOut = gameState.player.hp <= 0 ? 'player' : 'ai';
         const survivor = knockedOut === 'player' ? 'ai' : 'player';
+        const remainingHp = Math.max(0, gameState[survivor].hp);
+        const koBonus = remainingHp * KO_HP_BONUS_PER_POINT;
+
+        if (koBonus > 0) {
+            gameState[survivor].views += koBonus;
+            gameState[survivor].koBonusViews = (gameState[survivor].koBonusViews || 0) + koBonus;
+            gameState[survivor].koCount = (gameState[survivor].koCount || 0) + 1;
+            soundEngine.playScoreTick();
+            showStageFx(
+                `🏆 KO 加分！剩餘 ${remainingHp} 耐辣 +${formatViews(koBonus)} 觀看數`,
+                survivor === 'player' ? 'tasty' : 'info'
+            );
+            showToast(
+                `🔥 ${gameState[survivor].name}擊倒對手！依剩餘 ${remainingHp} 點耐辣額外 +${formatViews(koBonus)} 觀看數！`,
+                3000
+            );
+            renderCurrent();
+            await wait(950);
+            if (!gameState || gameState.phase !== 'playing') return;
+        }
 
         if (gameState.round === 3) {
             finishGame(
                 survivor,
-                `${gameState[knockedOut].name}在 Round 3 魔鬼辣漢堡辣到衝出鏡頭外，${gameState[survivor].name}奪得最終勝利！`
+                `${gameState[knockedOut].name}在 Round 3 魔鬼辣漢堡辣到衝出鏡頭外，${gameState[survivor].name}以剩餘 ${remainingHp} 點耐辣完勝（額外 +${formatViews(koBonus)} 觀看數）！`
             );
             return;
         }
 
-        await advanceToNextRound(`${gameState[knockedOut].name}在 Round ${gameState.round} 耐辣值歸零！`);
+        await advanceToNextRound(
+            `${gameState[knockedOut].name}在 Round ${gameState.round} 耐辣值歸零！${gameState[survivor].name}獲得剩餘耐辣加分 +${formatViews(koBonus)}！`
+        );
         return;
     }
 
@@ -394,8 +424,9 @@ async function executeItemUse(actorKey, itemIndex, stealIndex = null) {
     const actor = gameState[actorKey];
     const opponent = gameState[opponentKey];
 
-    // 消耗手上的該格道具
+    // 消耗手上的該格道具並累計使用次數
     actor.items.splice(itemIndex, 1);
+    actor.itemsUsed = (actor.itemsUsed || 0) + 1;
     let effectiveItemId = rawItemId;
 
     // 若為搶鏡頭神筷，改為偷取並立即發動對手道具
@@ -582,11 +613,11 @@ function handlePlayerItemClick(itemIndex) {
 }
 
 async function handleNewGame() {
+    tryLockPortraitOrientation();
     soundEngine.init();
     soundEngine.playClick();
     soundEngine.startBgm();
     clearSavedGameState();
-    closeResultModal();
 
     gameState = createInitialGameState();
     showGameScreen();
@@ -599,10 +630,10 @@ function handleContinueGame() {
         refreshHomeMenu();
         return;
     }
+    tryLockPortraitOrientation();
     soundEngine.init();
     soundEngine.playClick();
     soundEngine.startBgm();
-    closeResultModal();
 
     gameState = saved;
     gameState.isAnimating = false;
@@ -715,9 +746,9 @@ function bindEvents() {
     });
 
     dom.btnResultReplay.addEventListener('click', handleNewGame);
+    dom.btnResultShare.addEventListener('click', handleShareGame);
     dom.btnResultHome.addEventListener('click', () => {
         soundEngine.playClick();
-        closeResultModal();
         gameState = null;
         showHomeScreen();
     });
