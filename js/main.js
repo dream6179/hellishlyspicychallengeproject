@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211d';
+} from './constants.js?v=20261211e';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,9 +21,9 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211d';
-import { soundEngine } from './audio.js?v=20261211d';
-import { decideAiAction } from './ai.js?v=20261211d';
+} from './state.js?v=20261211e';
+import { soundEngine } from './audio.js?v=20261211e';
+import { decideAiAction } from './ai.js?v=20261211e';
 import {
     closeChopsticksModal,
     closeSettingsModal,
@@ -42,7 +42,7 @@ import {
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js?v=20261211d';
+} from './ui.js?v=20261211e';
 
 let gameState = null;
 let aiTimeoutId = null;

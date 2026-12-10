@@ -4,13 +4,13 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211d';
+} from './constants.js?v=20261211e';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js?v=20261211d';
+} from './state.js?v=20261211e';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
@@ -471,7 +471,7 @@ export function openChopsticksModal(state, onSelectTarget) {
         title.textContent = def.name;
         const sub = document.createElement('div');
         sub.style.fontSize = '0.75rem';
-        sub.style.color = '#a6a2c0';
+        sub.style.color = 'var(--text-muted)';
         sub.textContent = stealableSet.has(idx) ? def.shortDesc : '目前條件不符，無法偷取發動';
 
         body.append(title, sub);
