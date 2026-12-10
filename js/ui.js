@@ -4,13 +4,13 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js';
+} from './constants.js?v=20261211d';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js';
+} from './state.js?v=20261211d';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),

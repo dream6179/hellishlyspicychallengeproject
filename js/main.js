@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js';
+} from './constants.js?v=20261211d';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,9 +21,9 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js';
-import { soundEngine } from './audio.js';
-import { decideAiAction } from './ai.js';
+} from './state.js?v=20261211d';
+import { soundEngine } from './audio.js?v=20261211d';
+import { decideAiAction } from './ai.js?v=20261211d';
 import {
     closeChopsticksModal,
     closeSettingsModal,
@@ -42,7 +42,7 @@ import {
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js';
+} from './ui.js?v=20261211d';
 
 let gameState = null;
 let aiTimeoutId = null;
@@ -632,13 +632,18 @@ function handlePlayerItemClick(itemIndex) {
 
 async function handleNewGame() {
     tryLockPortraitOrientation();
-    soundEngine.init();
-    soundEngine.playClick();
-    soundEngine.startBgm();
     clearSavedGameState();
-
     gameState = createInitialGameState();
     showGameScreen();
+
+    try {
+        soundEngine.init();
+        soundEngine.playClick();
+        soundEngine.startBgm();
+    } catch {
+        // 忽略行動瀏覽器音訊解鎖例外
+    }
+
     await startNewPlate('🎬 新企劃開拍！');
 }
 
@@ -649,14 +654,20 @@ function handleContinueGame() {
         return;
     }
     tryLockPortraitOrientation();
-    soundEngine.init();
-    soundEngine.playClick();
-    soundEngine.startBgm();
 
     gameState = saved;
     gameState.isAnimating = false;
-    syncBgmTension();
     showGameScreen();
+
+    try {
+        soundEngine.init();
+        soundEngine.playClick();
+        soundEngine.startBgm();
+        syncBgmTension();
+    } catch {
+        // 忽略行動瀏覽器音訊解鎖例外
+    }
+
     setDirectorMessage(`歡迎回到現場！目前 Round ${gameState.round} 第 ${gameState.plateCount} 盤，輪到你操作。`);
     renderCurrent();
 
@@ -816,10 +827,19 @@ function bindEvents() {
 }
 
 function bootstrap() {
-    renderTutorialItemsCatalog();
-    syncSettingsModalUI(soundEngine.getSettings());
-    bindEvents();
-    showHomeScreen();
+    try {
+        renderTutorialItemsCatalog();
+        syncSettingsModalUI(soundEngine.getSettings());
+        bindEvents();
+        showHomeScreen();
+    } catch (err) {
+        console.error('初始化遊戲失敗:', err);
+        showToast('⚠️ 畫面初始化異常，請重新整理頁面');
+    }
 }
 
-bootstrap();
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrap);
+} else {
+    bootstrap();
+}

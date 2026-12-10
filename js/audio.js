@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings } from './state.js';
+import { loadSettings, saveSettings } from './state.js?v=20261211d';
 
 /**
  * 純 Web Audio API 綜藝風格 BGM 與互動音效合成器
@@ -41,12 +41,16 @@ class SoundEngine {
     }
 
     _applyVolumes() {
-        if (!this.ctx) return;
-        const now = this.ctx.currentTime;
-        const bgmVal = this.settings.bgmMuted ? 0 : this.settings.bgmVolume * 0.28;
-        const sfxVal = this.settings.sfxMuted ? 0 : this.settings.sfxVolume * 0.7;
-        this.bgmGain.gain.setTargetAtTime(bgmVal, now, 0.02);
-        this.sfxGain.gain.setTargetAtTime(sfxVal, now, 0.02);
+        if (!this.ctx || !this.bgmGain || !this.sfxGain) return;
+        try {
+            const now = this.ctx.currentTime;
+            const bgmVal = this.settings.bgmMuted ? 0 : this.settings.bgmVolume * 0.28;
+            const sfxVal = this.settings.sfxMuted ? 0 : this.settings.sfxVolume * 0.7;
+            this.bgmGain.gain.setTargetAtTime(bgmVal, now, 0.02);
+            this.sfxGain.gain.setTargetAtTime(sfxVal, now, 0.02);
+        } catch {
+            // 忽略特定行動瀏覽器音量設定異常
+        }
     }
 
     getSettings() {
@@ -82,18 +86,26 @@ class SoundEngine {
 
     _scheduleBgmLoop() {
         if (!this.isBgmPlaying || !this.ctx) return;
+        try {
+            const lookaheadSec = 0.14;
+            const bpm = this.isTense ? 135 : 110;
+            const stepDuration = 60 / bpm / 2; // 八分音符節拍
 
-        const lookaheadSec = 0.14;
-        const bpm = this.isTense ? 135 : 110;
-        const stepDuration = 60 / bpm / 2; // 八分音符節拍
+            // 若裝置切回前景造成時間落後過多，直接重對齊避免一次補排程大量音符卡死
+            if (this.nextNoteTime < this.ctx.currentTime - 0.5) {
+                this.nextNoteTime = this.ctx.currentTime + 0.05;
+            }
 
-        while (this.nextNoteTime < this.ctx.currentTime + lookaheadSec) {
-            this._playBgmStep(this.bgmStep, this.nextNoteTime, stepDuration);
-            this.nextNoteTime += stepDuration;
-            this.bgmStep = (this.bgmStep + 1) % 16;
+            while (this.nextNoteTime < this.ctx.currentTime + lookaheadSec) {
+                this._playBgmStep(this.bgmStep, this.nextNoteTime, stepDuration);
+                this.nextNoteTime += stepDuration;
+                this.bgmStep = (this.bgmStep + 1) % 16;
+            }
+
+            this.bgmTimer = setTimeout(() => this._scheduleBgmLoop(), 50);
+        } catch {
+            this.stopBgm();
         }
-
-        this.bgmTimer = setTimeout(() => this._scheduleBgmLoop(), 50);
     }
 
     _playBgmStep(step, time, stepDuration) {
@@ -182,29 +194,33 @@ class SoundEngine {
 
     _playNoiseBurst({ startTime, duration, gainPeak = 0.2, filterFreq = 2000, dest }) {
         if (!this.ctx || !dest) return;
-        const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
-        const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < sampleCount; i++) {
-            data[i] = Math.random() * 2 - 1;
+        try {
+            const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
+            const buffer = this.ctx.createBuffer(1, sampleCount, this.ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < sampleCount; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+
+            const src = this.ctx.createBufferSource();
+            src.buffer = buffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.setValueAtTime(filterFreq, startTime);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(gainPeak, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(dest);
+            src.start(startTime);
+            src.stop(startTime + duration + 0.02);
+        } catch {
+            // 忽略特定行動瀏覽器噪音節點異常
         }
-
-        const src = this.ctx.createBufferSource();
-        src.buffer = buffer;
-
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'highpass';
-        filter.frequency.setValueAtTime(filterFreq, startTime);
-
-        const gain = this.ctx.createGain();
-        gain.gain.setValueAtTime(gainPeak, startTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-        src.connect(filter);
-        filter.connect(gain);
-        gain.connect(dest);
-        src.start(startTime);
-        src.stop(startTime + duration + 0.02);
     }
 
     // ================= 互動音效 (SFX) =================
