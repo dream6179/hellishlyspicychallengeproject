@@ -18,21 +18,26 @@ class SoundEngine {
     }
 
     init() {
-        if (!this.ctx) {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx) return false;
-            this.ctx = new AudioCtx();
+        try {
+            if (!this.ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return false;
+                this.ctx = new AudioCtx();
 
-            this.bgmGain = this.ctx.createGain();
-            this.sfxGain = this.ctx.createGain();
-            this.bgmGain.connect(this.ctx.destination);
-            this.sfxGain.connect(this.ctx.destination);
-            this._applyVolumes();
+                this.bgmGain = this.ctx.createGain();
+                this.sfxGain = this.ctx.createGain();
+                this.bgmGain.connect(this.ctx.destination);
+                this.sfxGain.connect(this.ctx.destination);
+                this._applyVolumes();
+            }
+            if (this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            return true;
+        } catch (err) {
+            console.warn('AudioContext 初始化失敗，將以靜音模式繼續:', err);
+            return false;
         }
-        if (this.ctx.state === 'suspended') {
-            this.ctx.resume().catch(() => {});
-        }
-        return true;
     }
 
     _applyVolumes() {
@@ -153,22 +158,26 @@ class SoundEngine {
 
     _playTone({ freq, endFreq = null, type = 'sine', startTime, duration, gainPeak = 0.3, dest }) {
         if (!this.ctx || !dest) return;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, startTime);
-        if (endFreq !== null) {
-            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration);
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, startTime);
+            if (endFreq !== null) {
+                osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), startTime + duration);
+            }
+
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(dest);
+            osc.start(startTime);
+            osc.stop(startTime + duration + 0.02);
+        } catch {
+            // 忽略特定行動瀏覽器音訊節點異常
         }
-
-        gain.gain.setValueAtTime(0.0001, startTime);
-        gain.gain.linearRampToValueAtTime(gainPeak, startTime + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-        osc.connect(gain);
-        gain.connect(dest);
-        osc.start(startTime);
-        osc.stop(startTime + duration + 0.02);
     }
 
     _playNoiseBurst({ startTime, duration, gainPeak = 0.2, filterFreq = 2000, dest }) {

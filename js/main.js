@@ -48,8 +48,16 @@ let gameState = null;
 let aiTimeoutId = null;
 
 function tryLockPortraitOrientation() {
-    if (window.screen?.orientation?.lock) {
-        window.screen.orientation.lock('portrait').catch(() => {});
+    try {
+        const lockFn = window.screen?.orientation?.lock;
+        if (typeof lockFn === 'function') {
+            const res = lockFn.call(window.screen.orientation, 'portrait');
+            if (res && typeof res.catch === 'function') {
+                res.catch(() => {});
+            }
+        }
+    } catch {
+        // 部分行動瀏覽器非全螢幕下不允許鎖定方向，安全忽略
     }
 }
 
@@ -341,10 +349,20 @@ async function handlePostConsumptionFlow(intendedNextTurn) {
         }
 
         if (gameState.round === 3) {
-            finishGame(
-                survivor,
-                `${gameState[knockedOut].name}在 Round 3 魔鬼辣漢堡辣到衝出鏡頭外，${gameState[survivor].name}以剩餘 ${remainingHp} 點耐辣完勝（額外 +${formatViews(koBonus)} 觀看數）！`
-            );
+            // 雙方結算剩餘耐辣值分數後，直接比拚最終總觀看數決定勝負
+            let finalWinner = 'tie';
+            let finalReason = '';
+            if (gameState.player.views > gameState.ai.views) {
+                finalWinner = 'player';
+                finalReason = `${gameState[knockedOut].name}在 Round 3 耐辣歸零，${gameState[survivor].name}結算剩餘 ${remainingHp} 點耐辣加分 (+${formatViews(koBonus)}) 後，你以更高總觀看數勝出！`;
+            } else if (gameState.ai.views > gameState.player.views) {
+                finalWinner = 'ai';
+                finalReason = `${gameState[knockedOut].name}在 Round 3 耐辣歸零，${gameState[survivor].name}結算剩餘 ${remainingHp} 點耐辣加分 (+${formatViews(koBonus)}) 後，對手以更高總觀看數勝出！`;
+            } else {
+                finalWinner = 'tie';
+                finalReason = `${gameState[knockedOut].name}在 Round 3 耐辣歸零，結算剩餘 ${remainingHp} 點耐辣加分 (+${formatViews(koBonus)}) 後，雙方總觀看數竟然完全平手！`;
+            }
+            finishGame(finalWinner, finalReason);
             return;
         }
 
@@ -682,28 +700,28 @@ async function handleShareGame() {
 }
 
 function bindEvents() {
-    dom.btnNewGame.addEventListener('click', handleNewGame);
-    dom.btnContinueGame.addEventListener('click', handleContinueGame);
+    dom.btnNewGame?.addEventListener('click', handleNewGame);
+    dom.btnContinueGame?.addEventListener('click', handleContinueGame);
 
-    dom.btnMultiplayer.addEventListener('click', () => {
+    dom.btnMultiplayer?.addEventListener('click', () => {
         soundEngine.init();
         soundEngine.playClick();
         showToast('🔒 連線拍片功能籌備中！');
     });
 
-    dom.btnTutorialSettings.addEventListener('click', () => {
+    dom.btnTutorialSettings?.addEventListener('click', () => {
         soundEngine.init();
         soundEngine.playClick();
         openSettingsModal('tutorial');
     });
 
-    dom.btnIngameSettings.addEventListener('click', () => {
+    dom.btnIngameSettings?.addEventListener('click', () => {
         soundEngine.init();
         soundEngine.playClick();
         openSettingsModal('settings');
     });
 
-    dom.btnBackHome.addEventListener('click', () => {
+    dom.btnBackHome?.addEventListener('click', () => {
         soundEngine.playClick();
         clearPendingAiTimer();
         tryAutoSave();
@@ -712,80 +730,80 @@ function bindEvents() {
         showHomeScreen();
     });
 
-    dom.btnEatSelf.addEventListener('click', () => {
+    dom.btnEatSelf?.addEventListener('click', () => {
         if (!gameState || gameState.isAnimating || gameState.turn !== 'player') return;
         soundEngine.playClick();
         resolveEatAction('player', 'eatSelf');
     });
 
-    dom.btnFeedOpponent.addEventListener('click', () => {
+    dom.btnFeedOpponent?.addEventListener('click', () => {
         if (!gameState || gameState.isAnimating || gameState.turn !== 'player') return;
         soundEngine.playClick();
         resolveEatAction('player', 'feedOpponent');
     });
 
     // Modal 控制
-    dom.btnCloseSettings.addEventListener('click', () => {
+    dom.btnCloseSettings?.addEventListener('click', () => {
         soundEngine.playClick();
         closeSettingsModal();
     });
 
-    dom.tabBtnTutorial.addEventListener('click', () => {
+    dom.tabBtnTutorial?.addEventListener('click', () => {
         soundEngine.playClick();
         switchSettingsTab('tutorial');
     });
 
-    dom.tabBtnSettings.addEventListener('click', () => {
+    dom.tabBtnSettings?.addEventListener('click', () => {
         soundEngine.playClick();
         switchSettingsTab('settings');
     });
 
-    dom.btnCancelChopsticks.addEventListener('click', () => {
+    dom.btnCancelChopsticks?.addEventListener('click', () => {
         soundEngine.playClick();
         closeChopsticksModal();
     });
 
-    dom.btnResultReplay.addEventListener('click', handleNewGame);
-    dom.btnResultShare.addEventListener('click', handleShareGame);
-    dom.btnResultHome.addEventListener('click', () => {
+    dom.btnResultReplay?.addEventListener('click', handleNewGame);
+    dom.btnResultShare?.addEventListener('click', handleShareGame);
+    dom.btnResultHome?.addEventListener('click', () => {
         soundEngine.playClick();
         gameState = null;
         showHomeScreen();
     });
 
     // 點擊彈窗背景關閉（僅設定與神筷視窗允許背景關閉）
-    dom.modalSettings.addEventListener('click', (e) => {
+    dom.modalSettings?.addEventListener('click', (e) => {
         if (e.target === dom.modalSettings) closeSettingsModal();
     });
-    dom.modalChopsticks.addEventListener('click', (e) => {
+    dom.modalChopsticks?.addEventListener('click', (e) => {
         if (e.target === dom.modalChopsticks) closeChopsticksModal();
     });
 
     // 音量滑桿與靜音開關
-    dom.sliderBgm.addEventListener('input', (e) => {
+    dom.sliderBgm?.addEventListener('input', (e) => {
         const vol = Number(e.target.value) / 100;
         soundEngine.updateSettings({ bgmVolume: vol });
         syncSettingsModalUI(soundEngine.getSettings());
     });
 
-    dom.sliderSfx.addEventListener('input', (e) => {
+    dom.sliderSfx?.addEventListener('input', (e) => {
         const vol = Number(e.target.value) / 100;
         soundEngine.updateSettings({ sfxVolume: vol });
         syncSettingsModalUI(soundEngine.getSettings());
     });
 
     // 拉動 SFX 滑桿放開時播放測試音效
-    dom.sliderSfx.addEventListener('change', () => {
+    dom.sliderSfx?.addEventListener('change', () => {
         soundEngine.playScoreTick();
     });
 
-    dom.btnMuteBgm.addEventListener('click', () => {
+    dom.btnMuteBgm?.addEventListener('click', () => {
         const cur = soundEngine.getSettings();
         soundEngine.updateSettings({ bgmMuted: !cur.bgmMuted });
         syncSettingsModalUI(soundEngine.getSettings());
     });
 
-    dom.btnMuteSfx.addEventListener('click', () => {
+    dom.btnMuteSfx?.addEventListener('click', () => {
         const cur = soundEngine.getSettings();
         soundEngine.updateSettings({ sfxMuted: !cur.sfxMuted });
         syncSettingsModalUI(soundEngine.getSettings());
@@ -794,7 +812,7 @@ function bindEvents() {
         }
     });
 
-    dom.btnShareGame.addEventListener('click', handleShareGame);
+    dom.btnShareGame?.addEventListener('click', handleShareGame);
 }
 
 function bootstrap() {
