@@ -4,13 +4,13 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211g';
+} from './constants.js?v=20261211h';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js?v=20261211g';
+} from './state.js?v=20261211h';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
@@ -28,6 +28,7 @@ export const dom = {
     continueSubtext: document.getElementById('continue-subtext'),
     btnMultiplayer: document.getElementById('btn-multiplayer'),
     btnTutorialSettings: document.getElementById('btn-tutorial-settings'),
+    btnInstallPwa: document.getElementById('btn-install-pwa'),
 
     aiPanel: document.getElementById('ai-panel'),
     aiAvatar: document.getElementById('ai-avatar'),

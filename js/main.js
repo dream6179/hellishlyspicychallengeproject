@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211g';
+} from './constants.js?v=20261211h';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,9 +21,9 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211g';
-import { soundEngine } from './audio.js?v=20261211g';
-import { decideAiAction } from './ai.js?v=20261211g';
+} from './state.js?v=20261211h';
+import { soundEngine } from './audio.js?v=20261211h';
+import { decideAiAction } from './ai.js?v=20261211h';
 import {
     closeChopsticksModal,
     closeSettingsModal,
@@ -42,11 +42,48 @@ import {
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js?v=20261211g';
+} from './ui.js?v=20261211h';
 
 let gameState = null;
 let aiTimeoutId = null;
 let lastResultSummary = null;
+let deferredInstallPrompt = null;
+
+function setupPwa() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        dom.btnInstallPwa?.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        dom.btnInstallPwa?.classList.add('hidden');
+        showToast('🎉 已成功安裝《地獄辣度挑戰企劃》到主畫面！');
+    });
+}
+
+async function handleInstallPwa() {
+    soundEngine.playClick();
+    if (!deferredInstallPrompt) {
+        showToast('請透過瀏覽器選單「加入主畫面 / 安裝應用程式」進行安裝！', 3200);
+        return;
+    }
+    try {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+            dom.btnInstallPwa?.classList.add('hidden');
+        }
+        deferredInstallPrompt = null;
+    } catch {
+        // ignore
+    }
+}
 
 function tryLockPortraitOrientation() {
     try {
@@ -879,10 +916,12 @@ function bindEvents() {
     });
 
     dom.btnShareGame?.addEventListener('click', handleShareGame);
+    dom.btnInstallPwa?.addEventListener('click', handleInstallPwa);
 }
 
 function bootstrap() {
     try {
+        setupPwa();
         renderTutorialItemsCatalog();
         syncSettingsModalUI(soundEngine.getSettings());
         bindEvents();
