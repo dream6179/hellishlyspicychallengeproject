@@ -4,13 +4,13 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211e';
+} from './constants.js?v=20261211f';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js?v=20261211e';
+} from './state.js?v=20261211f';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
@@ -337,9 +337,11 @@ function renderItemsRow(container, participant, isPlayer, state, onUsePlayerItem
             btn.addEventListener('click', () => onUsePlayerItem(i));
             frag.appendChild(btn);
         } else {
-            const box = document.createElement('div');
-            box.className = 'item-slot';
+            const box = document.createElement('button');
+            box.type = 'button';
+            box.className = 'item-slot item-slot-ai';
             box.title = `${def.name}：${def.desc}`;
+            box.setAttribute('aria-label', `對手道具：${def.name}`);
 
             const em = document.createElement('span');
             em.className = 'item-emoji';
@@ -349,6 +351,9 @@ function renderItemsRow(container, participant, isPlayer, state, onUsePlayerItem
             nm.textContent = def.name;
 
             box.append(em, nm);
+            box.addEventListener('click', () => {
+                showToast(`對手道具：${def.emoji} ${def.name} — ${def.shortDesc}`, 2200);
+            });
             frag.appendChild(box);
         }
     }

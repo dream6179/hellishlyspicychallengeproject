@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211e';
+} from './constants.js?v=20261211f';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,9 +21,9 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211e';
-import { soundEngine } from './audio.js?v=20261211e';
-import { decideAiAction } from './ai.js?v=20261211e';
+} from './state.js?v=20261211f';
+import { soundEngine } from './audio.js?v=20261211f';
+import { decideAiAction } from './ai.js?v=20261211f';
 import {
     closeChopsticksModal,
     closeSettingsModal,
@@ -42,7 +42,7 @@ import {
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js?v=20261211e';
+} from './ui.js?v=20261211f';
 
 let gameState = null;
 let aiTimeoutId = null;
@@ -291,8 +291,11 @@ async function resolveEatAction(actorKey, mode) {
             actor.spicyFedCount = (actor.spicyFedCount || 0) + 1;
             gameState.spicyMultiplier = 1;
 
-            soundEngine.playSpicyAlarm();
-            setTimeout(() => soundEngine.playScoreTick(), 220);
+            if (actorKey === 'player') {
+                soundEngine.playPrankSuccess();
+            } else {
+                soundEngine.playSpicyAlarm();
+            }
             showStageFx(`😈 整人成功！對手 -${dmg} 耐辣 (+${formatViews(gained)} 觀看數)`, 'tasty');
             setDirectorMessage(`${actor.name}成功請${opponent.name}吃超辣！觀看數狂飆 +${formatViews(gained)}！`);
         } else {

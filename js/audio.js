@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings } from './state.js?v=20261211e';
+import { loadSettings, saveSettings } from './state.js?v=20261211f';
 
 const EXTERNAL_BGM_URL = 'assets/bgm.mp3';
 const EXTERNAL_TENSE_BGM_URL = 'assets/bgm-tense.mp3';
@@ -22,52 +22,52 @@ class SoundEngine {
         this.isTense = false; // true 時由 110 BPM 加速至 135 BPM（或外部音檔加速 1.16x）
         this.nextNoteTime = 0;
 
-        // 外部長版音樂支援
+        // 外部長版音樂支援（直接預建 Audio 物件，確保手機點擊事件可同步解鎖播放）
         this.externalBgm = null;
         this.externalTenseBgm = null;
-        this.externalMode = 'unknown'; // 'unknown' | 'ready' | 'unavailable'
+        this.externalMode = 'unavailable'; // 'ready' | 'unavailable'
         this.hasExternalTense = false;
-        this._probeExternalAudio();
+        this._initExternalAudio();
     }
 
-    _probeExternalAudio() {
-        if (typeof window === 'undefined' || typeof fetch !== 'function') {
+    _initExternalAudio() {
+        if (typeof window === 'undefined' || typeof Audio !== 'function') {
             this.externalMode = 'unavailable';
             return;
         }
-        fetch(EXTERNAL_BGM_URL, { method: 'HEAD' })
-            .then((res) => {
-                if (!res.ok) {
-                    this.externalMode = 'unavailable';
-                    return;
-                }
-                const audio = new Audio(EXTERNAL_BGM_URL);
-                audio.loop = true;
-                audio.preload = 'auto';
-                this.externalBgm = audio;
-                this.externalMode = 'ready';
-                this._applyVolumes();
-
-                if (this.isBgmPlaying) {
-                    this._stopSynthLoopOnly();
-                    this._playExternalTrack();
-                }
-
-                // 順便探測可選的緊張版長音樂
-                return fetch(EXTERNAL_TENSE_BGM_URL, { method: 'HEAD' }).then((tRes) => {
-                    if (tRes.ok) {
-                        const tenseAudio = new Audio(EXTERNAL_TENSE_BGM_URL);
-                        tenseAudio.loop = true;
-                        tenseAudio.preload = 'auto';
-                        this.externalTenseBgm = tenseAudio;
-                        this.hasExternalTense = true;
-                        this._applyVolumes();
-                    }
-                });
-            })
-            .catch(() => {
+        try {
+            const audio = new Audio(EXTERNAL_BGM_URL);
+            audio.loop = true;
+            audio.preload = 'auto';
+            audio.addEventListener('error', () => {
+                // 若找不到外部音檔則自動退回內建合成器
                 this.externalMode = 'unavailable';
+                if (this.isBgmPlaying) {
+                    this._startSynthLoop();
+                }
             });
+            this.externalBgm = audio;
+            this.externalMode = 'ready';
+            this._applyVolumes();
+
+            // 探測是否有可選的緊張版音檔
+            if (typeof fetch === 'function') {
+                fetch(EXTERNAL_TENSE_BGM_URL, { method: 'HEAD' })
+                    .then((tRes) => {
+                        if (tRes.ok) {
+                            const tenseAudio = new Audio(EXTERNAL_TENSE_BGM_URL);
+                            tenseAudio.loop = true;
+                            tenseAudio.preload = 'auto';
+                            this.externalTenseBgm = tenseAudio;
+                            this.hasExternalTense = true;
+                            this._applyVolumes();
+                        }
+                    })
+                    .catch(() => {});
+            }
+        } catch {
+            this.externalMode = 'unavailable';
+        }
     }
 
     init() {
@@ -351,7 +351,7 @@ class SoundEngine {
         }
     }
 
-    _playNoiseBurst({ startTime, duration, gainPeak = 0.2, filterFreq = 2000, dest }) {
+    _playNoiseBurst({ startTime, duration, gainPeak = 0.16, filterFreq = 1600, filterType = 'bandpass', dest }) {
         if (!this.ctx || !dest) return;
         try {
             const sampleCount = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
@@ -365,11 +365,15 @@ class SoundEngine {
             src.buffer = buffer;
 
             const filter = this.ctx.createBiquadFilter();
-            filter.type = 'highpass';
+            filter.type = filterType;
             filter.frequency.setValueAtTime(filterFreq, startTime);
+            if (filterType === 'bandpass') {
+                filter.Q.setValueAtTime(1.2, startTime);
+            }
 
             const gain = this.ctx.createGain();
-            gain.gain.setValueAtTime(gainPeak, startTime);
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.linearRampToValueAtTime(gainPeak, startTime + Math.min(0.015, duration * 0.25));
             gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
 
             src.connect(filter);
@@ -388,43 +392,68 @@ class SoundEngine {
         if (!this.init()) return;
         const t = this.ctx.currentTime;
         this._playTone({
-            freq: 620,
-            endFreq: 880,
-            type: 'triangle',
+            freq: 560,
+            endFreq: 760,
+            type: 'sine',
             startTime: t,
-            duration: 0.06,
-            gainPeak: 0.2,
+            duration: 0.055,
+            gainPeak: 0.16,
             dest: this.sfxGain,
         });
     }
 
-    /** 咬下料理的酥脆聲 */
+    /** 咬下料理的柔和酥脆＋愉悅雙音 */
     playCrunchTasty() {
         if (!this.init()) return;
         const t = this.ctx.currentTime;
-        this._playNoiseBurst({ startTime: t, duration: 0.06, gainPeak: 0.35, filterFreq: 1800, dest: this.sfxGain });
-        this._playNoiseBurst({ startTime: t + 0.07, duration: 0.08, gainPeak: 0.3, filterFreq: 2200, dest: this.sfxGain });
-        this._playTone({ freq: 587, type: 'triangle', startTime: t + 0.14, duration: 0.09, gainPeak: 0.25, dest: this.sfxGain });
-        this._playTone({ freq: 880, type: 'triangle', startTime: t + 0.21, duration: 0.16, gainPeak: 0.28, dest: this.sfxGain });
+        this._playNoiseBurst({ startTime: t, duration: 0.055, gainPeak: 0.16, filterFreq: 1400, filterType: 'bandpass', dest: this.sfxGain });
+        this._playNoiseBurst({ startTime: t + 0.065, duration: 0.065, gainPeak: 0.14, filterFreq: 1800, filterType: 'bandpass', dest: this.sfxGain });
+        this._playTone({ freq: 587.33, type: 'triangle', startTime: t + 0.13, duration: 0.09, gainPeak: 0.22, dest: this.sfxGain });
+        this._playTone({ freq: 880, type: 'triangle', startTime: t + 0.2, duration: 0.16, gainPeak: 0.24, dest: this.sfxGain });
     }
 
-    /** 吃到超辣的噴火警報聲 */
+    /** 自己吃到超辣的柔和綜藝噴火滑稽音（無刺耳鋸齒波與爆破聲） */
     playSpicyAlarm() {
         if (!this.init()) return;
         const t = this.ctx.currentTime;
-        this._playNoiseBurst({ startTime: t, duration: 0.28, gainPeak: 0.38, filterFreq: 700, dest: this.sfxGain });
-        for (let i = 0; i < 2; i++) {
-            const offset = i * 0.16;
+        // 柔和低通氣流聲（像吐氣噴火，不刺耳）
+        this._playNoiseBurst({ startTime: t, duration: 0.22, gainPeak: 0.15, filterFreq: 650, filterType: 'lowpass', dest: this.sfxGain });
+        // 圓潤滑稽的雙音下行嘟嘟聲
+        this._playTone({
+            freq: 520,
+            endFreq: 310,
+            type: 'triangle',
+            startTime: t + 0.02,
+            duration: 0.14,
+            gainPeak: 0.24,
+            dest: this.sfxGain,
+        });
+        this._playTone({
+            freq: 420,
+            endFreq: 220,
+            type: 'triangle',
+            startTime: t + 0.17,
+            duration: 0.18,
+            gainPeak: 0.24,
+            dest: this.sfxGain,
+        });
+    }
+
+    /** 整人成功專屬提示音（清脆悅耳綜藝叮咚三連音＋亮音） */
+    playPrankSuccess() {
+        if (!this.init()) return;
+        const t = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 -> E5 -> G5 -> C6
+        notes.forEach((freq, idx) => {
             this._playTone({
-                freq: 820,
-                endFreq: 420,
-                type: 'sawtooth',
-                startTime: t + offset,
-                duration: 0.14,
-                gainPeak: 0.26,
+                freq,
+                type: idx === notes.length - 1 ? 'sine' : 'triangle',
+                startTime: t + idx * 0.065,
+                duration: idx === notes.length - 1 ? 0.28 : 0.09,
+                gainPeak: idx === notes.length - 1 ? 0.26 : 0.21,
                 dest: this.sfxGain,
             });
-        }
+        });
     }
 
     /** 喝鮮奶的咕嚕聲 */
@@ -501,17 +530,17 @@ class SoundEngine {
         this._playTone({ freq: 783.99, type: 'triangle', startTime: t + 0.06, duration: 0.12, gainPeak: 0.25, dest: this.sfxGain });
     }
 
-    /** 禁水令警示聲 */
+    /** 禁水令警示聲（圓潤低沉三音，不刺耳） */
     playWarningBan() {
         if (!this.init()) return;
         const t = this.ctx.currentTime;
-        [311.13, 277.18, 246.94].forEach((f, idx) => {
+        [349.23, 311.13, 261.63].forEach((f, idx) => {
             this._playTone({
                 freq: f,
-                type: 'sawtooth',
+                type: 'triangle',
                 startTime: t + idx * 0.12,
-                duration: 0.11,
-                gainPeak: 0.2,
+                duration: 0.13,
+                gainPeak: 0.22,
                 dest: this.sfxGain,
             });
         });
@@ -521,14 +550,14 @@ class SoundEngine {
     playFanfare(isWin) {
         if (!this.init()) return;
         const t = this.ctx.currentTime;
-        const notes = isWin ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 311.13, 261.63];
+        const notes = isWin ? [523.25, 659.25, 783.99, 1046.5] : [392, 349.23, 329.63, 261.63];
         notes.forEach((f, idx) => {
             this._playTone({
                 freq: f,
-                type: isWin ? 'triangle' : 'sawtooth',
+                type: 'triangle',
                 startTime: t + idx * 0.13,
                 duration: idx === notes.length - 1 ? 0.45 : 0.12,
-                gainPeak: 0.26,
+                gainPeak: 0.24,
                 dest: this.sfxGain,
             });
         });
