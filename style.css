@@ -566,7 +566,8 @@ body {
     color: #c7bdd1;
 }
 
-.item-slot-btn {
+.item-slot-btn,
+.item-slot-ai {
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(180, 95, 50, 0.08);
     transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
@@ -1505,122 +1506,313 @@ body {
     }
 }
 
-/* ================= 手機端直式最佳化（防字體過小與右側超出） ================= */
+/* ================= 手機端直版單屏免滾動專用排版 ================= */
 @media (max-width: 767px) {
+    html,
+    body {
+        height: 100dvh;
+        overflow: hidden;
+    }
+
     .app-shell {
-        padding: 8px 10px 20px;
-        gap: 10px;
+        height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+        padding: 6px 8px 8px;
+        gap: 6px;
     }
 
+    .home-screen,
+    .result-screen {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start;
+        padding: 4px 0 12px;
+    }
+
+    .home-card,
+    .result-page-card {
+        margin: auto 0;
+    }
+
+    /* 頂部導播列壓縮為超薄單行 (~38px) */
     .studio-topbar {
-        flex-wrap: wrap;
-        padding: 8px 10px;
+        flex-wrap: nowrap;
+        padding: 5px 8px;
+        gap: 6px;
+        border-radius: 10px;
     }
 
+    .rec-text,
     .rec-live-tag {
         display: none;
     }
 
     .topbar-round-info {
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
-        padding-top: 4px;
-        border-top: 1px solid rgba(180, 96, 48, 0.12);
+        flex: 1;
+        min-width: 0;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 5px;
     }
 
     .round-pill,
     .plate-pill {
-        font-size: 0.84rem;
+        font-size: 0.76rem;
+        padding: 3px 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .icon-btn {
+        width: 32px;
+        height: 32px;
+        font-size: 0.95rem;
+        border-radius: 8px;
+    }
+
+    /* 遊戲畫面鎖定單屏三段 Grid：對手(精簡) + 中央盤面(彈性) + 玩家(道具與並排按鈕) */
+    .game-screen {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 6px;
+        overflow: hidden;
     }
 
     .fighter-panel {
-        padding: 12px;
-        gap: 10px;
+        padding: 7px 9px;
+        gap: 5px;
+        border-radius: 14px;
     }
 
+    /* 角色標頭單行橫排，徹底省掉換行浪費的垂直空間 */
     .fighter-header {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 6px;
+    }
+
+    .fighter-identity {
+        gap: 7px;
+        min-width: 0;
+    }
+
+    .fighter-avatar {
+        width: 32px;
+        height: 32px;
+        font-size: 1.25rem;
+        border-radius: 9px;
+    }
+
+    .fighter-name {
+        font-size: 0.86rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 112px;
+    }
+
+    .turn-badge {
+        font-size: 0.68rem;
+        padding: 1px 6px;
+    }
+
+    .status-tags {
+        margin-top: 1px;
+        gap: 4px;
+    }
+
+    .status-tag {
+        font-size: 0.66rem;
+        padding: 1px 5px;
     }
 
     .fighter-stats {
-        width: 100%;
-        justify-content: space-between;
-        padding-top: 6px;
-        border-top: 1px solid rgba(180, 96, 48, 0.12);
+        gap: 8px;
+        flex-shrink: 0;
     }
 
     .views-box,
     .combo-box {
-        align-items: flex-start;
+        align-items: flex-end;
     }
 
     .stat-label {
-        font-size: 0.82rem;
+        font-size: 0.65rem;
+        line-height: 1.1;
     }
 
     .stat-value {
+        font-size: 0.96rem;
+        line-height: 1.15;
+    }
+
+    .combo-pill {
+        font-size: 0.76rem;
+        padding: 1px 6px;
+    }
+
+    /* 血條緊湊單行 */
+    .hp-row {
+        gap: 6px;
+    }
+
+    .hp-label {
+        font-size: 0.74rem;
+        min-width: 40px;
+    }
+
+    .hp-pip {
+        height: 9px;
+    }
+
+    .hp-text {
+        font-size: 0.76rem;
+        min-width: 36px;
+    }
+
+    /* 省去冗長道具列標題字 */
+    .items-label {
+        display: none;
+    }
+
+    /* 對手道具：單行 6 格純大 Emoji（點擊顯示 Toast 詳情），直接省下 100px+ */
+    .items-grid-ai {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 5px;
+    }
+
+    .items-grid-ai .item-slot {
+        min-height: 34px;
+        padding: 2px;
+        border-radius: 8px;
+    }
+
+    .items-grid-ai .item-emoji {
         font-size: 1.18rem;
     }
 
-    .items-grid {
+    .items-grid-ai .item-name {
+        display: none;
+    }
+
+    /* 玩家道具：3x2 橫向緊湊卡片（Emoji 在左、文字在右），清晰好點且只佔 ~78px */
+    .items-grid-player {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        gap: 5px;
     }
 
-    .item-slot {
-        min-height: 62px;
-        padding: 6px 4px;
+    .items-grid-player .item-slot {
+        flex-direction: row;
+        justify-content: center;
+        min-height: 38px;
+        padding: 3px 5px;
+        gap: 4px;
+        border-radius: 9px;
     }
 
-    .item-emoji {
-        font-size: 1.45rem;
+    .items-grid-player .item-emoji {
+        font-size: 1.1rem;
+        flex-shrink: 0;
     }
 
-    .item-name {
-        font-size: 0.8rem;
+    .items-grid-player .item-name {
+        font-size: 0.74rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* 中央盤面彈性貼合剩餘空間 */
+    .stage-center {
+        padding: 7px 9px;
+        gap: 6px;
+        border-radius: 14px;
+        overflow: hidden;
     }
 
     .director-bar {
-        font-size: 0.92rem;
+        padding: 5px 8px;
+        gap: 6px;
+        font-size: 0.8rem;
+        line-height: 1.3;
+    }
+
+    .director-tag {
+        font-size: 0.68rem;
+        padding: 2px 6px;
+    }
+
+    .plate-counts-bar {
+        gap: 6px;
     }
 
     .count-chip {
-        font-size: 0.86rem;
-        padding: 5px 10px;
+        font-size: 0.76rem;
+        padding: 2px 8px;
+    }
+
+    .turntable-stage {
+        min-height: 0;
+        padding: 6px;
+        border-radius: 12px;
+        overflow-y: auto;
     }
 
     .dish-queue {
-        gap: 8px;
+        gap: 7px;
     }
 
     .dish-node {
-        width: 58px;
-        height: 68px;
+        width: 50px;
+        height: 54px;
+        border-radius: 11px;
+    }
+
+    .dish-index {
+        font-size: 0.62rem;
+        top: 2px;
+        left: 4px;
+    }
+
+    .dish-icon {
+        font-size: 1.38rem;
     }
 
     .dish-hint-tag {
-        font-size: 0.74rem;
+        font-size: 0.65rem;
+        margin-top: 1px;
+        padding: 0 4px;
     }
 
+    /* 玩家兩顆核心行動按鈕左右並排，雙手拇指直覺按且不吃高度 */
     .action-bar {
-        grid-template-columns: 1fr;
-        gap: 8px;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px;
+        margin-top: 1px;
     }
 
     .action-btn {
-        min-height: 58px;
-        padding: 12px 14px;
+        min-height: 48px;
+        padding: 8px 10px;
+        gap: 7px;
+        border-radius: 12px;
+    }
+
+    .action-icon {
+        font-size: 1.38rem;
     }
 
     .action-text strong {
-        font-size: 1.08rem;
+        font-size: 0.94rem;
+        line-height: 1.15;
     }
 
     .action-text small {
-        font-size: 0.82rem;
+        font-size: 0.7rem;
+        line-height: 1.15;
     }
 
     .result-page-card {
