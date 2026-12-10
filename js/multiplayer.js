@@ -25,19 +25,28 @@ const RANDOM_NICKNAMES = [
     '爆紅企劃王',
 ];
 
+export function createFreshSessionToken() {
+    const token =
+        typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `tok_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    try {
+        sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } catch {
+        // ignore
+    }
+    return token;
+}
+
 export function getOrCreateSessionToken() {
     try {
         let token = sessionStorage.getItem(SESSION_TOKEN_KEY);
         if (!token) {
-            token =
-                typeof crypto !== 'undefined' && crypto.randomUUID
-                    ? crypto.randomUUID()
-                    : `tok_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-            sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+            token = createFreshSessionToken();
         }
         return token;
     } catch {
-        return `tok_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+        return createFreshSessionToken();
     }
 }
 
@@ -110,6 +119,8 @@ export class MultiplayerClient {
         }
 
         this.cleanupSocketOnly();
+        // 每次主動從大廳開新配對時核發全新 token，避免多輪配對或同瀏覽器複製分頁互撞座位
+        this.token = createFreshSessionToken();
         this.roomCode = cleanCode;
         this.playerName = String(playerName || '').trim().slice(0, 12) || getRandomNickname();
         saveNickname(this.playerName);
@@ -273,8 +284,26 @@ export class MultiplayerClient {
     leave() {
         this.manualLeave = true;
         this.shouldReconnect = false;
-        this._send({ type: 'LEAVE' });
-        this.cleanupSocketOnly();
+        const sent = this._send({ type: 'LEAVE' });
+        if (sent && this.ws) {
+            // 留極短緩衝確保 LEAVE 封包送達 Server 後再關閉連線
+            const closingWs = this.ws;
+            this.ws = null;
+            this._stopHeartbeat();
+            if (this.reconnectTimer) {
+                clearTimeout(this.reconnectTimer);
+                this.reconnectTimer = null;
+            }
+            setTimeout(() => {
+                try {
+                    closingWs.close(1000, 'CLIENT_LEAVE');
+                } catch {
+                    // ignore
+                }
+            }, 60);
+        } else {
+            this.cleanupSocketOnly();
+        }
         this.handlers.onConnectionChange?.('disconnected');
     }
 

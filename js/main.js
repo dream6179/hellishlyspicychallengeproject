@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211j';
+} from './constants.js?v=20261211k';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,16 +21,16 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211j';
-import { soundEngine } from './audio.js?v=20261211j';
-import { decideAiAction } from './ai.js?v=20261211j';
+} from './state.js?v=20261211k';
+import { soundEngine } from './audio.js?v=20261211k';
+import { decideAiAction } from './ai.js?v=20261211k';
 import {
     MultiplayerClient,
     generateRoomCode,
     getRandomNickname,
     getSavedNickname,
     isValidRoomCode,
-} from './multiplayer.js?v=20261211j';
+} from './multiplayer.js?v=20261211k';
 import {
     closeChopsticksModal,
     closeMultiplayerModal,
@@ -59,7 +59,7 @@ import {
     updateMpDisconnectBanner,
     updateMpTurnTimer,
     updateRematchUI,
-} from './ui.js?v=20261211j';
+} from './ui.js?v=20261211k';
 
 let gameMode = 'single'; // 'single' | 'multiplayer'
 let gameState = null;
@@ -74,6 +74,7 @@ let mpTurnDeadline = null;
 let mpDisconnectDeadline = null;
 let mpTimerIntervalId = null;
 let mpEventChain = Promise.resolve();
+let mpSessionEpoch = 0;
 
 function setupPwa() {
     if ('serviceWorker' in navigator) {
@@ -387,8 +388,9 @@ function finishMultiplayerGame(finalState) {
  * 依序播放多人伺服器回傳的事件動畫，完成後套用最新遮罩 state 並解除操作鎖
  */
 function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect = false) {
+    const epoch = mpSessionEpoch;
     mpEventChain = mpEventChain.then(async () => {
-        if (gameMode !== 'multiplayer') return;
+        if (gameMode !== 'multiplayer' || epoch !== mpSessionEpoch) return;
 
         // 重連直接瞬間同步最新狀態
         if (isReconnect) {
@@ -413,7 +415,7 @@ function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect =
         const oppLabel = (key) => (key === 'player' ? nextState.ai.name : nextState.player.name);
 
         for (const ev of events || []) {
-            if (gameMode !== 'multiplayer') return;
+            if (gameMode !== 'multiplayer' || epoch !== mpSessionEpoch) return;
 
             switch (ev.kind) {
                 case 'ITEM_STOLEN': {
@@ -564,7 +566,7 @@ function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect =
                     dom.clocheCover.classList.add('hidden');
                     renderGame(previewState, handlePlayerItemClick, true, mpRoomCode);
                     await wait(2000);
-                    if (gameMode !== 'multiplayer') return;
+                    if (gameMode !== 'multiplayer' || epoch !== mpSessionEpoch) return;
 
                     dom.clocheLabel.textContent = '蓋上餐蓋旋轉洗牌中...';
                     dom.clocheCover.classList.remove('hidden');
@@ -572,7 +574,7 @@ function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect =
                     soundEngine.playWheelSpin();
                     renderGame({ ...nextState, isAnimating: true }, handlePlayerItemClick, false, mpRoomCode);
                     await wait(700);
-                    if (gameMode !== 'multiplayer') return;
+                    if (gameMode !== 'multiplayer' || epoch !== mpSessionEpoch) return;
 
                     dom.turntableStage.classList.remove('is-spinning');
                     dom.clocheCover.classList.add('hidden');
@@ -594,7 +596,7 @@ function enqueueMultiplayerEvents(events, nextState, turnDeadline, isReconnect =
             }
         }
 
-        if (gameMode !== 'multiplayer') return;
+        if (gameMode !== 'multiplayer' || epoch !== mpSessionEpoch) return;
         if (nextState.phase === 'ended') {
             finishMultiplayerGame(nextState);
             return;
@@ -632,8 +634,11 @@ function ensureMpClient() {
             showMpWaitingPanel(msg.roomCode);
         },
         onMatchStart(msg) {
+            mpSessionEpoch += 1;
+            mpEventChain = Promise.resolve();
             mpRoomCode = msg.roomCode;
             gameMode = 'multiplayer';
+            gameState = null;
             mpDisconnectDeadline = null;
             hideMpDisconnectBanner();
             closeMultiplayerModal();
@@ -703,6 +708,8 @@ function ensureMpClient() {
 }
 
 function exitMultiplayerSession() {
+    mpSessionEpoch += 1;
+    mpEventChain = Promise.resolve();
     stopMpTimers();
     if (mpClient) {
         mpClient.leave();
@@ -1411,6 +1418,11 @@ function bindEvents() {
     dom.tabBtnSettings?.addEventListener('click', () => {
         soundEngine.playClick();
         switchSettingsTab('settings');
+    });
+
+    dom.tabBtnAbout?.addEventListener('click', () => {
+        soundEngine.playClick();
+        switchSettingsTab('about');
     });
 
     dom.btnCancelChopsticks?.addEventListener('click', () => {

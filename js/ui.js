@@ -4,13 +4,13 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211j';
+} from './constants.js?v=20261211k';
 import {
     canUseItem,
     getHighScore,
     getStealableIndices,
     loadSavedGameState,
-} from './state.js?v=20261211j';
+} from './state.js?v=20261211k';
 
 export const dom = {
     homeScreen: document.getElementById('home-screen'),
@@ -79,8 +79,10 @@ export const dom = {
     btnCloseSettings: document.getElementById('btn-close-settings'),
     tabBtnTutorial: document.getElementById('tab-btn-tutorial'),
     tabBtnSettings: document.getElementById('tab-btn-settings'),
+    tabBtnAbout: document.getElementById('tab-btn-about'),
     tabPanelTutorial: document.getElementById('tab-panel-tutorial'),
     tabPanelSettings: document.getElementById('tab-panel-settings'),
+    tabPanelAbout: document.getElementById('tab-panel-about'),
     tutorialItemsList: document.getElementById('tutorial-items-list'),
     sliderBgm: document.getElementById('slider-bgm'),
     sliderSfx: document.getElementById('slider-sfx'),
@@ -369,12 +371,20 @@ export function closeSettingsModal() {
 
 export function switchSettingsTab(tab) {
     const isTutorial = tab === 'tutorial';
+    const isSettings = tab === 'settings';
+    const isAbout = tab === 'about';
+
     dom.tabBtnTutorial.classList.toggle('active', isTutorial);
-    dom.tabBtnSettings.classList.toggle('active', !isTutorial);
+    dom.tabBtnSettings.classList.toggle('active', isSettings);
+    dom.tabBtnAbout.classList.toggle('active', isAbout);
+
     dom.tabBtnTutorial.setAttribute('aria-selected', String(isTutorial));
-    dom.tabBtnSettings.setAttribute('aria-selected', String(!isTutorial));
+    dom.tabBtnSettings.setAttribute('aria-selected', String(isSettings));
+    dom.tabBtnAbout.setAttribute('aria-selected', String(isAbout));
+
     dom.tabPanelTutorial.classList.toggle('hidden', !isTutorial);
-    dom.tabPanelSettings.classList.toggle('hidden', isTutorial);
+    dom.tabPanelSettings.classList.toggle('hidden', !isSettings);
+    dom.tabPanelAbout.classList.toggle('hidden', !isAbout);
 }
 
 function getParticipantAvatar(participant, isAi) {
