@@ -63,7 +63,7 @@
     }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261211j" />
+    <link rel="stylesheet" href="style.css?v=20261211k" />
 </head>
 <body>
     <div id="app" class="app-shell">
@@ -127,7 +127,7 @@
                         <span class="menu-btn-icon">📖</span>
                         <span class="menu-btn-body">
                             <span class="menu-btn-title">教學與設定</span>
-                            <span class="menu-btn-sub">規則說明、音效音量與分享連結</span>
+                            <span class="menu-btn-sub">規則說明、音效音量與關於本遊戲</span>
                         </span>
                     </button>
 
@@ -140,28 +140,6 @@
                     </button>
                 </nav>
             </div>
-
-            <!-- 語意化網站與遊戲介紹（提供搜尋引擎索引與新玩家快速認識玩法） -->
-            <section class="seo-intro-section" aria-labelledby="seo-intro-title">
-                <h2 id="seo-intro-title">🎬 關於《地獄辣度挑戰企劃》</h2>
-                <p>
-                    《地獄辣度挑戰企劃》是一款免下載、開啟瀏覽器即可免費遊玩的回合制策略心理博弈小遊戲。你將化身人氣 YouTuber，在 <strong>● REC 直播拍片現場</strong>與勁敵正面對決，依序挑戰<strong>「脆皮章魚燒」</strong>、<strong>「超辣壽司」</strong>與<strong>「魔鬼辣漢堡」</strong>三道地獄料理！
-                </p>
-                <div class="seo-feature-list">
-                    <article class="seo-feature-item">
-                        <h3>🧠 明牌洗牌算機率</h3>
-                        <p>每盤開拍前會揭開餐蓋 2 秒公開超辣與美味顆數，接著旋轉洗牌輪流決定「自己先吃」衝連擊倍率，或「請對手吃」設局狂賺觀看數。</p>
-                    </article>
-                    <article class="seo-feature-item">
-                        <h3>🎒 9 種綜藝整人道具</h3>
-                        <p>靈活運用偷聞小湯匙、導播暗號卡、隱藏版辣油、巨無霸挫冰、餵攝影師吃與搶鏡頭神筷等 9 種拍片道具，在資訊戰中反制對手。</p>
-                    </article>
-                    <article class="seo-feature-item">
-                        <h3>🔥 禁水令與終局總分比拚</h3>
-                        <p>擊倒對手耐辣值可依剩餘血量額外加分；Round 3 觸發全場禁水令將切換緊張配樂並鎖定鮮奶，最後比拚總觀看數角逐本集《耐辣王》！支援手機 PWA 安裝與戰績一鍵分享。</p>
-                    </article>
-                </div>
-            </section>
         </main>
 
         <!-- ==================== 遊戲對戰畫面 (GameScreen) ==================== -->
@@ -310,6 +288,7 @@
                 <div class="modal-tabs" role="tablist">
                     <button id="tab-btn-tutorial" class="tab-btn active" type="button" role="tab" aria-selected="true">🎮 玩法教學</button>
                     <button id="tab-btn-settings" class="tab-btn" type="button" role="tab" aria-selected="false">⚙️ 系統設定</button>
+                    <button id="tab-btn-about" class="tab-btn" type="button" role="tab" aria-selected="false">ℹ️ 關於本遊戲</button>
                 </div>
 
                 <div id="tab-panel-tutorial" class="tab-panel">
@@ -358,6 +337,29 @@
                         <p>覺得這場企劃很刺激嗎？把專屬遊戲連結分享給朋友一起挑戰！</p>
                         <button id="btn-share-game" class="share-btn" type="button">🔗 分享遊戲</button>
                     </div>
+                </div>
+
+                <div id="tab-panel-about" class="tab-panel hidden">
+                    <section class="about-game-section" aria-labelledby="about-game-title">
+                        <h3 id="about-game-title">🎬 關於《地獄辣度挑戰企劃》</h3>
+                        <p>
+                            《地獄辣度挑戰企劃》是一款免下載、開啟瀏覽器即可免費遊玩的回合制策略心理博弈小遊戲。你將化身人氣 YouTuber，在 <strong>● REC 直播拍片現場</strong>與勁敵正面對決，依序挑戰<strong>「脆皮章魚燒」</strong>、<strong>「超辣壽司」</strong>與<strong>「魔鬼辣漢堡」</strong>三道地獄料理！
+                        </p>
+                        <div class="seo-feature-list">
+                            <article class="seo-feature-item">
+                                <h4>🧠 明牌洗牌算機率</h4>
+                                <p>每盤開拍前會揭開餐蓋 2 秒公開超辣與美味顆數，接著旋轉洗牌輪流決定「自己先吃」衝連擊倍率，或「請對手吃」設局狂賺觀看數。</p>
+                            </article>
+                            <article class="seo-feature-item">
+                                <h4>🎒 9 種綜藝整人道具</h4>
+                                <p>靈活運用偷聞小湯匙、導播暗號卡、隱藏版辣油、巨無霸挫冰、餵攝影師吃與搶鏡頭神筷等 9 種拍片道具，在資訊戰中反制對手。</p>
+                            </article>
+                            <article class="seo-feature-item">
+                                <h4>👥 單人 AI 與雙人即時房號對決</h4>
+                                <p>除了隨時可開玩的單人模式與自動存檔，也支援輸入 4～6 碼數字房號與好友即時連線對戰；Round 3 觸發全場禁水令將切換緊張配樂並鎖定鮮奶，最後比拚總觀看數角逐本集《耐辣王》！支援手機 PWA 安裝與戰績一鍵分享。</p>
+                            </article>
+                        </div>
+                    </section>
                 </div>
             </div>
         </div>
@@ -526,6 +528,6 @@
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
     </div>
 
-    <script type="module" src="js/main.js?v=20261211j"></script>
+    <script type="module" src="js/main.js?v=20261211k"></script>
 </body>
 </html>
