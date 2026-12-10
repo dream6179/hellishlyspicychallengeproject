@@ -4,7 +4,7 @@ import {
     ITEM_POOL,
     ITEM_WEIGHTS,
     STORAGE_KEYS,
-} from './constants.js?v=20261211f';
+} from './constants.js?v=20261211g';
 
 /**
  * 產生 [min, max] 之間的隨機整數
@@ -220,14 +220,18 @@ export function clearAllHints(state) {
 }
 
 /**
- * 檢查 Round 3 禁水令觸發條件
- * 回傳本次是否新觸發了禁水令
+ * 檢查 Round 3 禁水令觸發條件：
+ * 只要任一方耐辣值 <= 2，即觸發「全場禁水令」，雙方同時永久鎖定鮮奶
+ * 回傳本次新觸發禁水令的角色陣列（首次觸發回傳 ['player', 'ai']）
  */
 export function checkNoWaterBan(state) {
     if (state.round !== 3) return [];
+    const triggered = state.player.hp <= 2 || state.ai.hp <= 2;
+    if (!triggered) return [];
+
     const newlyBanned = [];
     for (const key of ['player', 'ai']) {
-        if (state[key].hp <= 2 && !state[key].noWaterBan) {
+        if (!state[key].noWaterBan) {
             state[key].noWaterBan = true;
             newlyBanned.push(key);
         }

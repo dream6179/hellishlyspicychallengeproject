@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings } from './state.js?v=20261211f';
+import { loadSettings, saveSettings } from './state.js?v=20261211g';
 
 const EXTERNAL_BGM_URL = 'assets/bgm.mp3';
 const EXTERNAL_TENSE_BGM_URL = 'assets/bgm-tense.mp3';
@@ -22,11 +22,12 @@ class SoundEngine {
         this.isTense = false; // true 時由 110 BPM 加速至 135 BPM（或外部音檔加速 1.16x）
         this.nextNoteTime = 0;
 
-        // 外部長版音樂支援（直接預建 Audio 物件，確保手機點擊事件可同步解鎖播放）
+        // 外部長版音樂支援（直接預建一般版與緊張版 Audio，確保手機點擊事件同步解鎖）
         this.externalBgm = null;
         this.externalTenseBgm = null;
         this.externalMode = 'unavailable'; // 'ready' | 'unavailable'
         this.hasExternalTense = false;
+        this.tenseUnlocked = false;
         this._initExternalAudio();
     }
 
@@ -40,7 +41,6 @@ class SoundEngine {
             audio.loop = true;
             audio.preload = 'auto';
             audio.addEventListener('error', () => {
-                // 若找不到外部音檔則自動退回內建合成器
                 this.externalMode = 'unavailable';
                 if (this.isBgmPlaying) {
                     this._startSynthLoop();
@@ -48,25 +48,47 @@ class SoundEngine {
             });
             this.externalBgm = audio;
             this.externalMode = 'ready';
-            this._applyVolumes();
 
-            // 探測是否有可選的緊張版音檔
-            if (typeof fetch === 'function') {
-                fetch(EXTERNAL_TENSE_BGM_URL, { method: 'HEAD' })
-                    .then((tRes) => {
-                        if (tRes.ok) {
-                            const tenseAudio = new Audio(EXTERNAL_TENSE_BGM_URL);
-                            tenseAudio.loop = true;
-                            tenseAudio.preload = 'auto';
-                            this.externalTenseBgm = tenseAudio;
-                            this.hasExternalTense = true;
-                            this._applyVolumes();
-                        }
-                    })
-                    .catch(() => {});
-            }
+            const tenseAudio = new Audio(EXTERNAL_TENSE_BGM_URL);
+            tenseAudio.loop = true;
+            tenseAudio.preload = 'auto';
+            tenseAudio.addEventListener('error', () => {
+                this.hasExternalTense = false;
+            });
+            this.externalTenseBgm = tenseAudio;
+            this.hasExternalTense = true;
+
+            this._applyVolumes();
         } catch {
             this.externalMode = 'unavailable';
+        }
+    }
+
+    /** 在使用者首次互動時以靜音瞬間解鎖緊張版音軌，確保 Round 3 禁水令能無縫切換 */
+    _unlockTenseAudioForMobile() {
+        if (this.tenseUnlocked || !this.externalTenseBgm || !this.hasExternalTense || this.isTense) {
+            return;
+        }
+        this.tenseUnlocked = true;
+        try {
+            const el = this.externalTenseBgm;
+            el.muted = true;
+            const p = el.play();
+            if (p && typeof p.then === 'function') {
+                p.then(() => {
+                    if (!this.isTense) {
+                        el.pause();
+                        el.currentTime = 0;
+                    }
+                    el.muted = false;
+                }).catch(() => {
+                    el.muted = false;
+                });
+            } else {
+                el.muted = false;
+            }
+        } catch {
+            // ignore
         }
     }
 
@@ -170,6 +192,9 @@ class SoundEngine {
 
     startBgm() {
         this.init();
+        if (this.externalMode === 'ready') {
+            this._unlockTenseAudioForMobile();
+        }
         if (this.isBgmPlaying) return;
         this.isBgmPlaying = true;
 

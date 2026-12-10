@@ -1,4 +1,4 @@
-import { canUseItem, getStealableIndices } from './state.js?v=20261211f';
+import { canUseItem, getStealableIndices } from './state.js?v=20261211g';
 
 /**
  * 計算 AI 對當前第 1 顆料理 (queue[0]) 為超辣的精確機率 P(spicy)

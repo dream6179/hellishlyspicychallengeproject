@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211f';
+} from './constants.js?v=20261211g';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,9 +21,9 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211f';
-import { soundEngine } from './audio.js?v=20261211f';
-import { decideAiAction } from './ai.js?v=20261211f';
+} from './state.js?v=20261211g';
+import { soundEngine } from './audio.js?v=20261211g';
+import { decideAiAction } from './ai.js?v=20261211g';
 import {
     closeChopsticksModal,
     closeSettingsModal,
@@ -42,10 +42,11 @@ import {
     showToast,
     switchSettingsTab,
     syncSettingsModalUI,
-} from './ui.js?v=20261211f';
+} from './ui.js?v=20261211g';
 
 let gameState = null;
 let aiTimeoutId = null;
+let lastResultSummary = null;
 
 function tryLockPortraitOrientation() {
     try {
@@ -220,6 +221,18 @@ function finishGame(winnerKey, reason) {
     const isWin = winnerKey === 'player';
     soundEngine.playFanfare(isWin || isTie);
 
+    lastResultSummary = {
+        isWin,
+        isTie,
+        isNewRecord,
+        playerViews: gameState.player.views,
+        aiViews: gameState.ai.views,
+        maxComboMult: getComboMultiplier(gameState.player.maxCombo || 0).toFixed(1),
+        spicyFedCount: gameState.player.spicyFedCount || 0,
+        tastyEaten: gameState.player.tastyEaten || 0,
+        koBonusViews: gameState.player.koBonusViews || 0,
+    };
+
     renderCurrent();
     showResultScreen({
         state: gameState,
@@ -305,13 +318,12 @@ async function resolveEatAction(actorKey, mode) {
         }
     }
 
-    // 檢查 Round 3 禁水令觸發
+    // 檢查 Round 3 全場禁水令觸發（一方觸發，雙方同時生效）
     const newlyBanned = checkNoWaterBan(gameState);
     if (newlyBanned.length > 0) {
         syncBgmTension();
         soundEngine.playWarningBan();
-        const whoNames = newlyBanned.map((k) => gameState[k].name).join('、');
-        showToast(`🚫 導播舉牌：「乾爹鮮奶喝完了！」（${whoNames} 鮮奶永久失效）`, 3200);
+        showToast('🚫 導播舉牌：「乾爹鮮奶喝完了！」全場禁水令生效，雙方鮮奶永久失效！', 3400);
     }
 
     renderCurrent();
@@ -679,15 +691,12 @@ function handleContinueGame() {
     }
 }
 
-async function handleShareGame() {
-    soundEngine.playClick();
-    const shareText = `來挑戰《地獄辣度挑戰企劃》！明牌算機率、連擊衝觀看數，看誰才是真正的耐辣王🔥 ${GAME_URL}`;
-
+async function shareContent({ title, text, toastSuccess }) {
     if (navigator.share) {
         try {
             await navigator.share({
-                title: '《地獄辣度挑戰企劃》網頁遊戲',
-                text: '明牌算機率 × 連擊衝流量 × 9 種整人道具，一起來挑戰耐辣極限！',
+                title,
+                text,
                 url: GAME_URL,
             });
             return;
@@ -696,21 +705,64 @@ async function handleShareGame() {
         }
     }
 
+    const fullCopyText = `${text}\n${GAME_URL}`;
     try {
-        await navigator.clipboard.writeText(`${shareText}`);
-        showToast('✅ 已複製連結！');
+        await navigator.clipboard.writeText(fullCopyText);
+        showToast(toastSuccess);
     } catch {
-        // 備援剪貼簿複製
         const input = document.createElement('textarea');
-        input.value = GAME_URL;
+        input.value = fullCopyText;
         input.style.position = 'fixed';
         input.style.opacity = '0';
         document.body.appendChild(input);
         input.select();
         document.execCommand('copy');
         input.remove();
-        showToast('✅ 已複製連結！');
+        showToast(toastSuccess);
     }
+}
+
+async function handleShareGame() {
+    soundEngine.playClick();
+    await shareContent({
+        title: '《地獄辣度挑戰企劃》網頁遊戲',
+        text: '🔥 來挑戰《地獄辣度挑戰企劃》！明牌算機率 × 連擊衝流量 × 9 種整人拍片道具，看誰才是真正的《耐辣王》！',
+        toastSuccess: '✅ 已複製遊戲推薦文案與連結！',
+    });
+}
+
+async function handleShareResult() {
+    soundEngine.playClick();
+    if (!lastResultSummary) {
+        await handleShareGame();
+        return;
+    }
+
+    const r = lastResultSummary;
+    const headline = r.isTie
+        ? '🤝 我在《地獄辣度挑戰企劃》跟對手殺到觀看數完全平手！'
+        : r.isWin
+            ? '🏆 我在《地獄辣度挑戰企劃》奪下本集【耐辣王】稱號！'
+            : '🌶️ 我在《地獄辣度挑戰企劃》被魔鬼辣逼到噴火，誰來幫我報仇！';
+
+    const recordLine = r.isNewRecord ? '✨ 剛剛還刷新了個人最高觀看數紀錄！\n' : '';
+    const koLine = r.koBonusViews > 0 ? ` ｜ 🏆 KO耐辣加分 +${formatViews(r.koBonusViews)}` : '';
+    const inviteLine = r.isWin
+        ? '你敢來挑戰我的觀看數紀錄嗎？👇'
+        : '這局真的太刺激了，快來試試你撐不撐得過魔鬼辣漢堡！👇';
+
+    const resultText =
+        `${headline}\n` +
+        `📺 本集總觀看數：${formatViews(r.playerViews)}（對手 ${formatViews(r.aiViews)}）\n` +
+        recordLine +
+        `🔥 最高連擊 ${r.maxComboMult}x ｜ 😈 整人成功 ${r.spicyFedCount} 次 ｜ 😋 美味 ${r.tastyEaten} 顆${koLine}\n` +
+        inviteLine;
+
+    await shareContent({
+        title: '《地獄辣度挑戰企劃》本集戰績分享',
+        text: resultText,
+        toastSuccess: '✅ 已複製戰績文案與連結，快傳給朋友炫耀吧！',
+    });
 }
 
 function bindEvents() {
@@ -778,7 +830,7 @@ function bindEvents() {
     });
 
     dom.btnResultReplay?.addEventListener('click', handleNewGame);
-    dom.btnResultShare?.addEventListener('click', handleShareGame);
+    dom.btnResultShare?.addEventListener('click', handleShareResult);
     dom.btnResultHome?.addEventListener('click', () => {
         soundEngine.playClick();
         gameState = null;
