@@ -244,12 +244,12 @@ async function resolveEatAction(actorKey, mode) {
             const gained = Math.round(1000 * mult);
             actor.views += gained;
             actor.combo += 1;
-            nextTurn = actorKey; // 保留行動權
+            nextTurn = opponentKey; // 吃到正常料理不連莊，依然輪換給對手
 
             soundEngine.playCrunchTasty();
             setTimeout(() => soundEngine.playScoreTick(), 180);
             showStageFx(`😋 美味！+${formatViews(gained)} 觀看數 (${getComboMultiplier(actor.combo).toFixed(1)}x)`, 'tasty');
-            setDirectorMessage(`${actor.name}自己吃下美味料理，觀看數 +${formatViews(gained)}，繼續連擊！`);
+            setDirectorMessage(`${actor.name}自己吃下美味料理，觀看數 +${formatViews(gained)}，回合換給${opponent.name}！`);
         } else {
             const dmg = 1 * gameState.spicyMultiplier;
             eater.hp = Math.max(0, eater.hp - dmg);

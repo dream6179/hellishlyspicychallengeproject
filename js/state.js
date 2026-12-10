@@ -2,6 +2,7 @@ import {
     MAX_ITEMS,
     ROUND_CONFIGS,
     ITEM_POOL,
+    ITEM_WEIGHTS,
     STORAGE_KEYS,
 } from './constants.js';
 
@@ -63,13 +64,26 @@ export function generatePlateQueue(round) {
 }
 
 /**
- * 為指定角色補發隨機道具（補滿上限 MAX_ITEMS 為止）
+ * 依 ITEM_WEIGHTS 加權隨機抽取一件道具
+ */
+export function pickWeightedItem() {
+    const totalWeight = ITEM_POOL.reduce((sum, id) => sum + (ITEM_WEIGHTS[id] ?? 1), 0);
+    let roll = Math.random() * totalWeight;
+    for (const id of ITEM_POOL) {
+        roll -= ITEM_WEIGHTS[id] ?? 1;
+        if (roll < 0) return id;
+    }
+    return ITEM_POOL[ITEM_POOL.length - 1];
+}
+
+/**
+ * 為指定角色補發加權隨機道具（補滿上限 MAX_ITEMS 為止）
  */
 export function grantRandomItems(participant, count) {
     const added = [];
     for (let i = 0; i < count; i++) {
         if (participant.items.length >= MAX_ITEMS) break;
-        const itemId = ITEM_POOL[randInt(0, ITEM_POOL.length - 1)];
+        const itemId = pickWeightedItem();
         participant.items.push(itemId);
         added.push(itemId);
     }

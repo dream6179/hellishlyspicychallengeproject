@@ -25,10 +25,10 @@ export const ROUND_CONFIGS = {
     },
     2: {
         round: 2,
-        dishName: '爆漿泡芙',
-        dishEmoji: '🥐',
+        dishName: '超辣壽司',
+        dishEmoji: '🍣',
         spicyEmoji: '🔥',
-        tastyEmoji: '🍮',
+        tastyEmoji: '🍣',
         maxHp: 4,
         itemsPerPlate: 2,
         minTotal: 5,
@@ -118,6 +118,21 @@ export const ITEM_DEFS = {
 };
 
 export const ITEM_POOL = Object.keys(ITEM_DEFS);
+
+/**
+ * 道具發放權重（傾斜偷看情報類，壓低轉盤重洗比例以維持策略博弈）
+ */
+export const ITEM_WEIGHTS = {
+    spoon: 28,         // 偷聞小湯匙（高機率情報卡）
+    director_cue: 24,  // 導播暗號卡（高機率情報卡）
+    cameraman: 14,     // 餵攝影師吃
+    chili_oil: 12,     // 隱藏版辣油
+    shaved_ice: 10,    // 巨無霸挫冰
+    sponsor_milk: 10,  // 贊助商鮮奶
+    magic_powder: 10,  // 整人調料粉
+    chopsticks: 8,     // 搶鏡頭神筷
+    shuffle_plate: 4,  // 轉盤重洗（低機率減少洗牌洗掉情報）
+};
 
 export const COMBO_MULTIPLIERS = [1.0, 1.5, 2.0, 2.5];
 
