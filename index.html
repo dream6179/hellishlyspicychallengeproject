@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>《地獄辣度挑戰企劃》— 直播對決網頁遊戲</title>
+    <meta name="description" content="兩位 YouTuber 的地獄辣度挑戰企劃！算牌、連擊衝觀看數、9 種拍片道具心理博弈，誰才是真正的耐辣王？" />
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div id="app" class="app-shell">
+        <!-- 攝影棚直播頂部框 (REC 條) -->
+        <header class="studio-topbar">
+            <div class="rec-badge" aria-label="錄影中">
+                <span class="rec-dot"></span>
+                <span class="rec-text">REC</span>
+                <span class="rec-live-tag">LIVE 企劃拍攝中</span>
+            </div>
+            <div id="topbar-round-info" class="topbar-round-info hidden">
+                <span id="round-pill" class="round-pill">Round 1/3 · 脆皮章魚燒</span>
+                <span id="plate-pill" class="plate-pill">第 1 / 3 盤</span>
+            </div>
+            <div class="topbar-actions">
+                <button id="btn-ingame-settings" class="icon-btn" type="button" title="教學與設定" aria-label="教學與設定">⚙️</button>
+                <button id="btn-back-home" class="icon-btn hidden" type="button" title="返回首頁" aria-label="返回首頁">🏠</button>
+            </div>
+        </header>
+
+        <!-- ==================== 首頁 (HomeScreen) ==================== -->
+        <main id="home-screen" class="screen home-screen">
+            <div class="home-card">
+                <div class="studio-banner">
+                    <span class="banner-chip">🎬 YouTube 爆紅企劃特輯</span>
+                    <div class="hero-emojis" aria-hidden="true">🐙 🔥 🥐 🌶️ 🍔</div>
+                    <h1 class="game-title">地獄辣度挑戰企劃</h1>
+                    <p class="game-subtitle">明牌算機率 × 連擊衝流量 × 9 種整人拍片道具</p>
+                    <div id="home-highscore-badge" class="highscore-badge">
+                        🏆 歷史最高觀看數：<strong id="home-highscore-value">0</strong>
+                    </div>
+                </div>
+
+                <nav class="home-menu" aria-label="主選單">
+                    <button id="btn-new-game" class="menu-btn menu-btn-primary" type="button">
+                        <span class="menu-btn-icon">▶️</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">開始遊戲</span>
+                            <span class="menu-btn-sub">從 Round 1 開拍全新地獄企劃</span>
+                        </span>
+                    </button>
+
+                    <button id="btn-continue-game" class="menu-btn menu-btn-secondary" type="button" disabled>
+                        <span class="menu-btn-icon">⏯️</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">繼續遊戲</span>
+                            <span id="continue-subtext" class="menu-btn-sub">尚無進行中的存檔</span>
+                        </span>
+                    </button>
+
+                    <button id="btn-multiplayer" class="menu-btn menu-btn-locked" type="button" aria-disabled="true">
+                        <span class="menu-btn-icon">👥</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">多人遊戲 🔒</span>
+                            <span class="menu-btn-sub">未開放 / 敬請期待</span>
+                        </span>
+                    </button>
+
+                    <button id="btn-tutorial-settings" class="menu-btn menu-btn-ghost" type="button">
+                        <span class="menu-btn-icon">📖</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">教學與設定</span>
+                            <span class="menu-btn-sub">規則說明、音效音量與分享連結</span>
+                        </span>
+                    </button>
+                </nav>
+            </div>
+        </main>
+
+        <!-- ==================== 遊戲對戰畫面 (GameScreen) ==================== -->
+        <main id="game-screen" class="screen game-screen hidden">
+            <!-- 對手區域 -->
+            <section id="ai-panel" class="fighter-panel fighter-ai" aria-label="對手狀態">
+                <div class="fighter-header">
+                    <div class="fighter-identity">
+                        <span id="ai-avatar" class="fighter-avatar">😎</span>
+                        <div>
+                            <div class="fighter-name-row">
+                                <span id="ai-name" class="fighter-name">辣王挑戰者 (對手)</span>
+                                <span id="ai-turn-badge" class="turn-badge hidden">鏡頭回合</span>
+                            </div>
+                            <div id="ai-status-tags" class="status-tags"></div>
+                        </div>
+                    </div>
+                    <div class="fighter-stats">
+                        <div class="views-box">
+                            <span class="stat-label">👁️ 觀看數</span>
+                            <span id="ai-views" class="stat-value">0</span>
+                        </div>
+                        <div class="combo-box">
+                            <span class="stat-label">🔥 連擊</span>
+                            <span id="ai-combo" class="combo-pill">1.0x</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hp-row">
+                    <span class="hp-label">耐辣值</span>
+                    <div id="ai-hp-bar" class="hp-pips" aria-label="對手耐辣值"></div>
+                    <span id="ai-hp-text" class="hp-text">2 / 2</span>
+                </div>
+                <div class="items-strip">
+                    <span class="items-label">對手道具</span>
+                    <div id="ai-items-grid" class="items-grid items-grid-ai"></div>
+                </div>
+            </section>
+
+            <!-- 中央料理轉盤舞台 -->
+            <section class="stage-center" aria-label="中央料理盤面">
+                <div class="director-bar">
+                    <span class="director-tag">🎬 導播</span>
+                    <span id="director-message" class="director-message">準備開盤中...</span>
+                    <span id="chili-oil-badge" class="chili-oil-badge hidden">🌶️ 辣油 2x 傷害中</span>
+                </div>
+
+                <div class="plate-counts-bar">
+                    <div class="count-chip count-spicy">
+                        <span id="plate-spicy-emoji">🔥</span> 超辣剩餘：<strong id="remaining-spicy">0</strong>
+                    </div>
+                    <div class="count-chip count-tasty">
+                        <span id="plate-tasty-emoji">🧀</span> 美味剩餘：<strong id="remaining-tasty">0</strong>
+                    </div>
+                    <div class="count-chip count-total">
+                        🍽️ 總計：<strong id="remaining-total">0</strong>
+                    </div>
+                </div>
+
+                <div id="turntable-stage" class="turntable-stage">
+                    <div id="cloche-cover" class="cloche-cover hidden">
+                        <div class="cloche-dome">🛎️</div>
+                        <div id="cloche-label" class="cloche-label">明牌展示中...</div>
+                    </div>
+                    <div id="dish-queue" class="dish-queue"></div>
+                    <div id="stage-fx-layer" class="stage-fx-layer" aria-live="polite"></div>
+                </div>
+            </section>
+
+            <!-- 玩家區域 -->
+            <section id="player-panel" class="fighter-panel fighter-player" aria-label="你的狀態">
+                <div class="fighter-header">
+                    <div class="fighter-identity">
+                        <span id="player-avatar" class="fighter-avatar">🤩</span>
+                        <div>
+                            <div class="fighter-name-row">
+                                <span id="player-name" class="fighter-name">你 (主頻道)</span>
+                                <span id="player-turn-badge" class="turn-badge">輪到你拍片</span>
+                            </div>
+                            <div id="player-status-tags" class="status-tags"></div>
+                        </div>
+                    </div>
+                    <div class="fighter-stats">
+                        <div class="views-box">
+                            <span class="stat-label">👁️ 觀看數</span>
+                            <span id="player-views" class="stat-value">0</span>
+                        </div>
+                        <div class="combo-box">
+                            <span class="stat-label">🔥 連擊</span>
+                            <span id="player-combo" class="combo-pill">1.0x</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="hp-row">
+                    <span class="hp-label">耐辣值</span>
+                    <div id="player-hp-bar" class="hp-pips" aria-label="你的耐辣值"></div>
+                    <span id="player-hp-text" class="hp-text">2 / 2</span>
+                </div>
+                <div class="items-strip">
+                    <span class="items-label">你的道具（點擊發動）</span>
+                    <div id="player-items-grid" class="items-grid items-grid-player"></div>
+                </div>
+
+                <!-- 行動按鈕列 -->
+                <div class="action-bar">
+                    <button id="btn-eat-self" class="action-btn action-eat" type="button">
+                        <span class="action-icon">😋</span>
+                        <span class="action-text">
+                            <strong>自己先吃</strong>
+                            <small>美味連擊疊倍率 · 保留行動權</small>
+                        </span>
+                    </button>
+                    <button id="btn-feed-opponent" class="action-btn action-feed" type="button">
+                        <span class="action-icon">😈</span>
+                        <span class="action-text">
+                            <strong>請對手吃</strong>
+                            <small>中辣賺大流量 · 回合交給對手</small>
+                        </span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- ==================== 教學與設定 Modal ==================== -->
+        <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+            <div class="modal-card modal-wide">
+                <div class="modal-header">
+                    <h2 id="modal-settings-title">📖 企劃教學與系統設定</h2>
+                    <button id="btn-close-settings" class="modal-close" type="button" aria-label="關閉">✕</button>
+                </div>
+
+                <div class="modal-tabs" role="tablist">
+                    <button id="tab-btn-tutorial" class="tab-btn active" type="button" role="tab" aria-selected="true">🎮 玩法教學</button>
+                    <button id="tab-btn-settings" class="tab-btn" type="button" role="tab" aria-selected="false">⚙️ 系統設定</button>
+                </div>
+
+                <div id="tab-panel-tutorial" class="tab-panel">
+                    <div class="tutorial-grid">
+                        <div class="tutorial-block">
+                            <h3>1️⃣ 明牌算機率</h3>
+                            <p>每盤開始會揭開餐蓋 2 秒，公開本盤有幾顆「超辣」與幾顆「美味」，之後洗牌開吃。隨時盯緊剩餘顆數算準機率！</p>
+                        </div>
+                        <div class="tutorial-block">
+                            <h3>2️⃣ 連擊衝流量</h3>
+                            <p>選擇「自己先吃」並吃到美味料理，不扣血且保留行動權！連續吃到美味可疊加觀看數倍率（<code>1.0x → 1.5x → 2.0x → 2.5x</code>）。吃到超辣或請對手吃會重置連擊。</p>
+                        </div>
+                        <div class="tutorial-block">
+                            <h3>3️⃣ 三道菜雙軌勝負</h3>
+                            <p>依序挑戰 <strong>脆皮章魚燒</strong>、<strong>爆漿泡芙</strong>、<strong>魔鬼辣漢堡</strong>。前兩道菜血量歸零直接進下一道菜；第 3 道菜若歸零直接淘汰！三道菜都撐過則比拚總觀看數奪下《耐辣王》！</p>
+                        </div>
+                    </div>
+                    <h3 class="tutorial-items-heading">🎒 9 種拍片道具一覽（上限 6 個）</h3>
+                    <div id="tutorial-items-list" class="tutorial-items-list"></div>
+                </div>
+
+                <div id="tab-panel-settings" class="tab-panel hidden">
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <strong>🎵 背景音樂音量 (BGM)</strong>
+                            <span id="bgm-volume-label">55%</span>
+                        </div>
+                        <div class="setting-controls">
+                            <input id="slider-bgm" type="range" min="0" max="100" value="55" />
+                            <button id="btn-mute-bgm" class="mute-btn" type="button">🔊 開啟</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-row">
+                        <div class="setting-info">
+                            <strong>🔊 互動音效音量 (SFX)</strong>
+                            <span id="sfx-volume-label">75%</span>
+                        </div>
+                        <div class="setting-controls">
+                            <input id="slider-sfx" type="range" min="0" max="100" value="75" />
+                            <button id="btn-mute-sfx" class="mute-btn" type="button">🔊 開啟</button>
+                        </div>
+                    </div>
+
+                    <div class="setting-share-box">
+                        <p>覺得這場企劃很刺激嗎？把專屬遊戲連結分享給朋友一起挑戰！</p>
+                        <button id="btn-share-game" class="share-btn" type="button">🔗 分享遊戲</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== 搶鏡頭神筷偷取 Modal ==================== -->
+        <div id="modal-chopsticks" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-chopsticks-title">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="modal-chopsticks-title">🥢 搶鏡頭神筷 — 選擇偷取並立即發動</h2>
+                    <button id="btn-cancel-chopsticks" class="modal-close" type="button" aria-label="取消">✕</button>
+                </div>
+                <p class="modal-desc">請點選對手桌上其中一件「可合法發動」的道具（搶鏡頭神筷不可互偷）：</p>
+                <div id="chopsticks-choices" class="chopsticks-choices"></div>
+            </div>
+        </div>
+
+        <!-- ==================== 局間轉場 / 終局結算 Modal ==================== -->
+        <div id="modal-result" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-result-title">
+            <div class="modal-card modal-result-card">
+                <div id="result-badge" class="result-badge">🏆 節目結算</div>
+                <h2 id="modal-result-title" class="result-title">恭喜成為本集《耐辣王》！</h2>
+                <p id="result-reason" class="result-reason"></p>
+                <div class="result-scoreboard">
+                    <div class="score-col score-player">
+                        <span>你 (主頻道)</span>
+                        <strong id="result-player-views">0</strong>
+                    </div>
+                    <div class="score-vs">VS</div>
+                    <div class="score-col score-ai">
+                        <span>辣王挑戰者</span>
+                        <strong id="result-ai-views">0</strong>
+                    </div>
+                </div>
+                <div id="result-new-record" class="new-record-banner hidden">🎉 突破歷史最高觀看數紀錄！</div>
+                <div class="result-actions">
+                    <button id="btn-result-replay" class="menu-btn menu-btn-primary" type="button">🔄 再拍一集 (New Game)</button>
+                    <button id="btn-result-home" class="menu-btn menu-btn-ghost" type="button">🏠 回到首頁</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast 提示氣泡 -->
+        <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
