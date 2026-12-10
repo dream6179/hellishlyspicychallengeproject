@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spicy-challenge-pwa-v1';
+const CACHE_NAME = 'spicy-challenge-pwa-v2';
 
 const CORE_PRECACHE = [
     '/',
@@ -47,6 +47,7 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
     if (url.origin !== self.location.origin) return;
+    if (url.pathname.startsWith('/ws/')) return;
 
     const isStaticAsset = url.pathname.startsWith('/assets/');
 

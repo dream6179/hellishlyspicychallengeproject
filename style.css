@@ -107,12 +107,19 @@ body {
 }
 
 .round-pill,
-.plate-pill {
+.plate-pill,
+.room-pill {
     padding: 4px 10px;
     border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 800;
     white-space: nowrap;
+}
+
+.room-pill {
+    background: #ecfeff;
+    border: 1px solid rgba(14, 165, 233, 0.35);
+    color: #0369a1;
 }
 
 .round-pill {
@@ -282,6 +289,13 @@ body {
     box-shadow: none;
     cursor: not-allowed;
     opacity: 0.85;
+}
+
+.menu-btn-multi {
+    background: linear-gradient(135deg, #0ea5e9, #2563eb);
+    color: #ffffff;
+    border-color: rgba(14, 165, 233, 0.4);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.24);
 }
 
 .menu-btn-locked {
@@ -744,6 +758,205 @@ body {
     background: #ecfdf5;
     border-color: rgba(16, 185, 129, 0.38);
     color: #047857;
+}
+
+/* ================= 多人模式：回合倒數與斷線等待條 ================= */
+.mp-turn-timer-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 8px;
+    border-radius: 10px;
+    background: #fff7ed;
+    border: 1px solid rgba(249, 115, 22, 0.24);
+}
+
+.mp-turn-timer-wrap.is-urgent {
+    background: #fff1f2;
+    border-color: rgba(239, 68, 68, 0.45);
+}
+
+.mp-timer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #9a3412;
+}
+
+.mp-turn-timer-wrap.is-urgent .mp-timer-head {
+    color: #dc2626;
+}
+
+.mp-timer-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(180, 96, 48, 0.14);
+    overflow: hidden;
+}
+
+.mp-timer-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #10b981, #f59e0b);
+    transition: width 0.25s linear;
+}
+
+.mp-turn-timer-wrap.is-urgent .mp-timer-fill {
+    background: linear-gradient(90deg, #ef4444, #f97316);
+}
+
+.mp-disconnect-banner {
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #fef3c7;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #92400e;
+    font-size: 0.82rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+.result-rematch-status {
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #eff6ff;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    color: #1d4ed8;
+    font-size: 0.88rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+/* ================= 多人對戰大廳 Modal ================= */
+.mp-lobby-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mp-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mp-field label {
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.mp-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.mp-input-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border-subtle);
+    background: #fffaf5;
+    color: var(--text-main);
+    font-size: 1rem;
+    font-weight: 700;
+    outline: none;
+}
+
+.mp-input-row input:focus {
+    border-color: #f97316;
+    background: #ffffff;
+}
+
+.mp-mini-btn {
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: #fff7ed;
+    color: #9a3412;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.mp-mini-btn:hover {
+    background: #ffedd5;
+}
+
+.mp-btn-accent {
+    flex: 1;
+    background: #eff6ff;
+    border-color: rgba(59, 130, 246, 0.32);
+    color: #1d4ed8;
+}
+
+.mp-lobby-error {
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fee2e2;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #b91c1c;
+    font-size: 0.86rem;
+    font-weight: 700;
+}
+
+.mp-waiting-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    text-align: center;
+}
+
+.mp-waiting-badge {
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #ecfdf5;
+    border: 1px solid rgba(16, 185, 129, 0.38);
+    color: #047857;
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.mp-room-display {
+    width: 100%;
+    padding: 14px;
+    border-radius: 16px;
+    background: #fff7ed;
+    border: 2px dashed rgba(249, 115, 22, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mp-room-display span {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    font-weight: 700;
+}
+
+.mp-room-display strong {
+    font-size: 2.2rem;
+    letter-spacing: 0.16em;
+    color: #ea580c;
+    font-variant-numeric: tabular-nums;
+}
+
+.mp-waiting-hint {
+    margin: 0;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+}
+
+.mp-waiting-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
 }
 
 .turntable-stage {
@@ -1617,9 +1830,10 @@ body {
     }
 
     .round-pill,
-    .plate-pill {
-        font-size: 0.76rem;
-        padding: 3px 8px;
+    .plate-pill,
+    .room-pill {
+        font-size: 0.72rem;
+        padding: 3px 7px;
         overflow: hidden;
         text-overflow: ellipsis;
     }

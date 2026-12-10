@@ -63,7 +63,7 @@
     }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261211h" />
+    <link rel="stylesheet" href="style.css?v=20261211j" />
 </head>
 <body>
     <div id="app" class="app-shell">
@@ -75,6 +75,7 @@
                 <span class="rec-live-tag">LIVE 企劃拍攝中</span>
             </div>
             <div id="topbar-round-info" class="topbar-round-info hidden">
+                <span id="room-pill" class="room-pill hidden">房號 ----</span>
                 <span id="round-pill" class="round-pill">Round 1/3 · 脆皮章魚燒</span>
                 <span id="plate-pill" class="plate-pill">第 1 / 3 盤</span>
             </div>
@@ -114,11 +115,11 @@
                         </span>
                     </button>
 
-                    <button id="btn-multiplayer" class="menu-btn menu-btn-locked" type="button" aria-disabled="true">
+                    <button id="btn-multiplayer" class="menu-btn menu-btn-multi" type="button">
                         <span class="menu-btn-icon">👥</span>
                         <span class="menu-btn-body">
-                            <span class="menu-btn-title">多人遊戲 🔒</span>
-                            <span class="menu-btn-sub">未開放 / 敬請期待</span>
+                            <span class="menu-btn-title">多人遊戲</span>
+                            <span class="menu-btn-sub">雙人輸入相同數字房號即時對戰</span>
                         </span>
                     </button>
 
@@ -218,6 +219,20 @@
                     <div class="count-chip count-total">
                         🍽️ 總計：<strong id="remaining-total">0</strong>
                     </div>
+                </div>
+
+                <!-- 多人模式：回合倒數與斷線重連等待條 -->
+                <div id="mp-turn-timer-wrap" class="mp-turn-timer-wrap hidden">
+                    <div class="mp-timer-head">
+                        <span id="mp-timer-label">⏱️ 回合倒數</span>
+                        <strong id="mp-timer-seconds">40s</strong>
+                    </div>
+                    <div class="mp-timer-track">
+                        <div id="mp-timer-fill" class="mp-timer-fill" style="width: 100%"></div>
+                    </div>
+                </div>
+                <div id="mp-disconnect-banner" class="mp-disconnect-banner hidden" role="status">
+                    ⚠️ 對手訊號中斷，等待重連中 (<strong id="mp-disconnect-seconds">30</strong>s)...
                 </div>
 
                 <div id="turntable-stage" class="turntable-stage">
@@ -347,6 +362,67 @@
             </div>
         </div>
 
+        <!-- ==================== 多人對戰大廳 Modal ==================== -->
+        <div id="modal-multiplayer" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-mp-title">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="modal-mp-title">👥 雙人即時連線對戰大廳</h2>
+                    <button id="btn-close-mp" class="modal-close" type="button" aria-label="關閉">✕</button>
+                </div>
+
+                <!-- 階段一：輸入暱稱與房號 -->
+                <div id="mp-join-panel" class="mp-lobby-form">
+                    <p class="modal-desc">與好友輸入同一組 <strong>4～6 位數字房號</strong> 即可即時配對開拍！</p>
+
+                    <div class="mp-field">
+                        <label for="mp-nickname-input">你的頻道暱稱（最多 12 字）</label>
+                        <div class="mp-input-row">
+                            <input id="mp-nickname-input" type="text" maxlength="12" placeholder="例如：嗜辣主頻道" autocomplete="nickname" />
+                            <button id="btn-mp-random-name" class="mp-mini-btn" type="button">🎲 隨機</button>
+                        </div>
+                    </div>
+
+                    <div class="mp-field">
+                        <label for="mp-room-input">數字房號（4～6 位純數字）</label>
+                        <div class="mp-input-row">
+                            <input id="mp-room-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="例如：8848" autocomplete="off" />
+                            <button id="btn-mp-random-room" class="mp-mini-btn" type="button">🎲 4碼房號</button>
+                        </div>
+                    </div>
+
+                    <div id="mp-lobby-error" class="mp-lobby-error hidden"></div>
+
+                    <button id="btn-mp-connect" class="menu-btn menu-btn-primary" type="button">
+                        <span class="menu-btn-icon">🚀</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">建立 / 加入房間</span>
+                            <span class="menu-btn-sub">兩人到位立即開拍 Round 1</span>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- 階段二：等待對手加入 -->
+                <div id="mp-waiting-panel" class="mp-waiting-box hidden">
+                    <div class="mp-waiting-badge">📡 連線成功 · 等待對手加入中...</div>
+                    <div class="mp-room-display">
+                        <span>本場房號</span>
+                        <strong id="mp-waiting-room-code">8848</strong>
+                    </div>
+                    <p class="mp-waiting-hint">把房號或邀請連結傳給朋友，對方進入同房號後將立刻開拍！</p>
+                    <div class="mp-waiting-actions">
+                        <button id="btn-mp-copy-code" class="mp-mini-btn mp-btn-accent" type="button">📋 複製房號</button>
+                        <button id="btn-mp-copy-link" class="mp-mini-btn mp-btn-accent" type="button">🔗 複製邀請連結</button>
+                    </div>
+                    <button id="btn-mp-cancel-wait" class="menu-btn menu-btn-ghost" type="button">
+                        <span class="menu-btn-icon">✖️</span>
+                        <span class="menu-btn-body">
+                            <span class="menu-btn-title">取消等待並離開房間</span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- ==================== 搶鏡頭神筷偷取 Modal ==================== -->
         <div id="modal-chopsticks" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-chopsticks-title">
             <div class="modal-card">
@@ -371,13 +447,13 @@
 
                 <div class="result-scoreboard">
                     <div class="score-col score-player">
-                        <span class="score-role">🤩 你 (主頻道)</span>
+                        <span id="result-player-role" class="score-role">🤩 你 (主頻道)</span>
                         <strong id="result-player-views">0</strong>
                         <span class="score-unit">總觀看數</span>
                     </div>
                     <div class="score-vs">VS</div>
                     <div class="score-col score-ai">
-                        <span class="score-role">😎 辣王挑戰者</span>
+                        <span id="result-ai-role" class="score-role">😎 辣王挑戰者</span>
                         <strong id="result-ai-views">0</strong>
                         <span class="score-unit">總觀看數</span>
                     </div>
@@ -409,12 +485,14 @@
                     </div>
                 </div>
 
+                <div id="result-rematch-status" class="result-rematch-status hidden"></div>
+
                 <div class="result-actions">
                     <button id="btn-result-replay" class="menu-btn menu-btn-primary" type="button">
                         <span class="menu-btn-icon">🔄</span>
                         <span class="menu-btn-body">
-                            <span class="menu-btn-title">再拍一集 (New Game)</span>
-                            <span class="menu-btn-sub">立即重開 Round 1 挑戰更高觀看數</span>
+                            <span id="result-replay-title" class="menu-btn-title">再拍一集 (New Game)</span>
+                            <span id="result-replay-sub" class="menu-btn-sub">立即重開 Round 1 挑戰更高觀看數</span>
                         </span>
                     </button>
                     <div class="result-actions-row">
@@ -448,6 +526,6 @@
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
     </div>
 
-    <script type="module" src="js/main.js?v=20261211h"></script>
+    <script type="module" src="js/main.js?v=20261211j"></script>
 </body>
 </html>
