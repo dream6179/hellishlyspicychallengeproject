@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed fiery studio background (maskable-friendly, layered concentric glow) -->
+  <rect width="512" height="512" fill="#dc2626"/>
+  <circle cx="256" cy="256" r="320" fill="#ea580c"/>
+  <circle cx="256" cy="248" r="245" fill="#f97316"/>
+  <circle cx="256" cy="242" r="185" fill="#fb923c"/>
+  <!-- Variety-show comic sunburst rays -->
+  <path d="M 256.0 256.0 L 676.0 256.0 L 669.2 331.5 Z M 256.0 256.0 L 644.0 416.7 L 608.8 483.8 Z M 256.0 256.0 L 553.0 553.0 L 494.8 601.5 Z M 256.0 256.0 L 416.7 644.0 L 344.4 666.6 Z M 256.0 256.0 L 256.0 676.0 L 180.5 669.2 Z M 256.0 256.0 L 95.3 644.0 L 28.2 608.8 Z M 256.0 256.0 L -41.0 553.0 L -89.5 494.8 Z M 256.0 256.0 L -132.0 416.7 L -154.6 344.4 Z M 256.0 256.0 L -164.0 256.0 L -157.2 180.5 Z M 256.0 256.0 L -132.0 95.3 L -96.8 28.2 Z M 256.0 256.0 L -41.0 -41.0 L 17.2 -89.5 Z M 256.0 256.0 L 95.3 -132.0 L 167.6 -154.6 Z M 256.0 256.0 L 256.0 -164.0 L 331.5 -157.2 Z M 256.0 256.0 L 416.7 -132.0 L 483.8 -96.8 Z M 256.0 256.0 L 553.0 -41.0 L 601.5 17.2 Z M 256.0 256.0 L 644.0 95.3 L 666.6 167.6 Z" fill="#fef08a" opacity="0.16"/>
+  <!-- Subtle outer warm studio ring -->
+  <circle cx="256" cy="256" r="244" fill="none" stroke="#fff7ed" stroke-width="5" opacity="0.22"/>
+  
+  <!-- Soft drop shadow behind badge -->
+  <circle cx="256" cy="272" r="174" fill="#450a0a" opacity="0.28"/>
+
+  <!-- Hero badge inside maskable safe zone (radius 172 -> 84..428) -->
+  <circle cx="256" cy="260" r="172" fill="#2a2130"/>
+  <!-- Gold variety-show ring (cel-shaded) -->
+  <circle cx="256" cy="256" r="164" fill="#f59e0b" stroke="#2a2130" stroke-width="8"/>
+  <!-- Gold ring top highlight arc -->
+  <path d="M 136 160 A 152 152 0 0 1 356 144" fill="none" stroke="#fef08a" stroke-width="10" stroke-linecap="round" opacity="0.75"/>
+  <!-- Cream dish interior -->
+  <circle cx="256" cy="256" r="144" fill="#fff7ed" stroke="#2a2130" stroke-width="6"/>
+  <!-- Subtle warm bottom rim inside plate -->
+  <path d="M 142 332 A 136 136 0 0 0 370 332 A 138 122 0 0 1 142 332 Z" fill="#fed7aa" opacity="0.55"/>
+
+  <!-- Inner dashed plate detail -->
+  <circle cx="256" cy="256" r="130" fill="none" stroke="#fdba74" stroke-width="4" stroke-dasharray="12 10" opacity="0.82"/>
+
+  <!-- Back fiery flame silhouette (vivid orange-red) -->
+  <path d="M 256 104
+           C 278 142, 326 156, 344 206
+           C 360 250, 346 310, 306 344
+           C 288 358, 272 366, 256 368
+           C 238 366, 218 356, 200 340
+           C 162 306, 152 248, 174 200
+           C 186 174, 204 168, 206 148
+           C 216 158, 224 170, 228 178
+           C 234 150, 240 126, 256 104 Z"
+        fill="#f97316" stroke="#2a2130" stroke-width="10" stroke-linejoin="round"/>
+
+  <!-- Mid bright golden flame -->
+  <path d="M 256 146
+           C 278 178, 316 198, 320 246
+           C 324 292, 294 338, 256 350
+           C 218 338, 188 294, 194 246
+           C 198 212, 220 190, 230 174
+           C 238 182, 243 194, 245 200
+           C 248 180, 250 162, 256 146 Z"
+        fill="#facc15"/>
+
+  <!-- Inner glowing pale-yellow flame core -->
+  <path d="M 256 196
+           C 272 218, 294 234, 294 268
+           C 294 300, 276 326, 256 334
+           C 236 326, 218 300, 220 268
+           C 222 242, 240 220, 256 196 Z"
+        fill="#fef9c3"/>
+
+  <!-- Bold Comic Chili Pepper foreground -->
+  <g transform="translate(8, 12)">
+    <!-- Drop shadow under chili -->
+    <path d="M 294 196
+             C 324 212, 336 254, 316 296
+             C 292 344, 232 368, 166 352
+             C 150 348, 142 336, 154 326
+             C 192 312, 224 292, 240 256
+             C 250 232, 254 202, 276 194
+             C 282 192, 288 193, 294 196 Z"
+          fill="#2a2130" opacity="0.24" transform="translate(6, 10)"/>
+
+    <!-- Chili Stem -->
+    <path d="M 282 198
+             C 286 172, 304 156, 326 156
+             C 334 156, 338 164, 332 170
+             C 318 174, 306 182, 300 200 Z"
+          fill="#10b981" stroke="#2a2130" stroke-width="9" stroke-linejoin="round"/>
+
+    <!-- Chili Calyx (leaf cap) -->
+    <path d="M 262 204
+             C 268 188, 298 184, 314 202
+             C 316 212, 304 222, 294 216
+             C 288 224, 274 222, 270 214
+             C 262 216, 258 210, 262 204 Z"
+          fill="#059669" stroke="#2a2130" stroke-width="9" stroke-linejoin="round"/>
+
+    <!-- Chili Main Body (vibrant fiery red) -->
+    <path d="M 294 204
+             C 324 220, 336 260, 314 302
+             C 288 350, 228 370, 162 352
+             C 146 347, 140 334, 154 326
+             C 194 312, 224 292, 240 258
+             C 250 236, 254 208, 276 202
+             C 282 200, 288 201, 294 204 Z"
+          fill="#ef4444" stroke="#2a2130" stroke-width="10" stroke-linejoin="round"/>
+
+    <!-- Cel-shaded deep crimson inner shadow on bottom-right of chili -->
+    <path d="M 308 232
+             C 322 254, 318 282, 304 304
+             C 280 342, 226 358, 174 345
+             C 226 346, 270 326, 292 290
+             C 304 270, 308 250, 308 232 Z"
+          fill="#b91c1c" opacity="0.72"/>
+
+    <!-- Glossy white highlight curve on chili -->
+    <path d="M 282 224 C 298 240, 296 272, 276 296 C 262 312, 242 323, 222 330"
+          fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" opacity="0.72"/>
+    <circle cx="202" cy="335" r="6" fill="#ffffff" opacity="0.72"/>
+  </g>
+
+  <!-- Spicy action sparks -->
+  <g fill="#fef08a" stroke="#2a2130" stroke-width="5" stroke-linejoin="round">
+    <path d="M 150 150 L 158 168 L 176 176 L 158 184 L 150 202 L 142 184 L 124 176 L 142 168 Z"/>
+    <circle cx="364" cy="166" r="11"/>
+    <circle cx="384" cy="192" r="6" fill="#ffedd5"/>
+  </g>
+
+</svg>
