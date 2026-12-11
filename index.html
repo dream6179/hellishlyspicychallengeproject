@@ -63,7 +63,7 @@
     }
     </script>
 
-    <link rel="stylesheet" href="style.css?v=20261211k" />
+    <link rel="stylesheet" href="style.css?v=20261211l" />
 </head>
 <body>
     <div id="app" class="app-shell">
@@ -128,14 +128,6 @@
                         <span class="menu-btn-body">
                             <span class="menu-btn-title">教學與設定</span>
                             <span class="menu-btn-sub">規則說明、音效音量與關於本遊戲</span>
-                        </span>
-                    </button>
-
-                    <button id="btn-install-pwa" class="menu-btn menu-btn-install hidden" type="button">
-                        <span class="menu-btn-icon">📲</span>
-                        <span class="menu-btn-body">
-                            <span class="menu-btn-title">安裝為 App (PWA)</span>
-                            <span class="menu-btn-sub">加入主畫面，直向全螢幕隨時開拍</span>
                         </span>
                     </button>
                 </nav>
@@ -337,6 +329,11 @@
                         <p>覺得這場企劃很刺激嗎？把專屬遊戲連結分享給朋友一起挑戰！</p>
                         <button id="btn-share-game" class="share-btn" type="button">🔗 分享遊戲</button>
                     </div>
+
+                    <div class="setting-install-box">
+                        <p>想隨時一鍵開拍嗎？將本遊戲加入手機主畫面或桌面應用程式（PWA）：</p>
+                        <button id="btn-install-pwa" class="install-btn" type="button">📲 安裝為 App (PWA)</button>
+                    </div>
                 </div>
 
                 <div id="tab-panel-about" class="tab-panel hidden">
@@ -528,6 +525,6 @@
         <div id="toast-container" class="toast-container" aria-live="polite"></div>
     </div>
 
-    <script type="module" src="js/main.js?v=20261211k"></script>
+    <script type="module" src="js/main.js?v=20261211l"></script>
 </body>
 </html>
