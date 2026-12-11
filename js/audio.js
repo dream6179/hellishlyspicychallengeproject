@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings } from './state.js?v=20261211k';
+import { loadSettings, saveSettings } from './state.js?v=20261211l';
 
 const EXTERNAL_BGM_URL = 'assets/bgm.mp3';
 const EXTERNAL_TENSE_BGM_URL = 'assets/bgm-tense.mp3';

@@ -4,7 +4,7 @@ import {
     ITEM_POOL,
     ITEM_WEIGHTS,
     STORAGE_KEYS,
-} from './constants.js?v=20261211k';
+} from './constants.js?v=20261211l';
 
 /**
  * 產生 [min, max] 之間的隨機整數

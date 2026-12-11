@@ -5,7 +5,7 @@ import {
     MAX_PLATES_PER_ROUND,
     ROUND_CONFIGS,
     getComboMultiplier,
-} from './constants.js?v=20261211k';
+} from './constants.js?v=20261211l';
 import {
     canUseItem,
     checkNoWaterBan,
@@ -21,16 +21,16 @@ import {
     shuffleArray,
     updateHighScoreIfNeeded,
     updateHintsOnInvertFirst,
-} from './state.js?v=20261211k';
-import { soundEngine } from './audio.js?v=20261211k';
-import { decideAiAction } from './ai.js?v=20261211k';
+} from './state.js?v=20261211l';
+import { soundEngine } from './audio.js?v=20261211l';
+import { decideAiAction } from './ai.js?v=20261211l';
 import {
     MultiplayerClient,
     generateRoomCode,
     getRandomNickname,
     getSavedNickname,
     isValidRoomCode,
-} from './multiplayer.js?v=20261211k';
+} from './multiplayer.js?v=20261211l';
 import {
     closeChopsticksModal,
     closeMultiplayerModal,
@@ -59,7 +59,7 @@ import {
     updateMpDisconnectBanner,
     updateMpTurnTimer,
     updateRematchUI,
-} from './ui.js?v=20261211k';
+} from './ui.js?v=20261211l';
 
 let gameMode = 'single'; // 'single' | 'multiplayer'
 let gameState = null;
@@ -76,20 +76,36 @@ let mpTimerIntervalId = null;
 let mpEventChain = Promise.resolve();
 let mpSessionEpoch = 0;
 
+function markPwaInstalledUI() {
+    if (!dom.btnInstallPwa) return;
+    dom.btnInstallPwa.textContent = '✅ 已安裝為獨立 App';
+    dom.btnInstallPwa.disabled = true;
+}
+
 function setupPwa() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
+    const isStandalone =
+        window.matchMedia?.('(display-mode: standalone)')?.matches ||
+        window.navigator?.standalone === true;
+    if (isStandalone) {
+        markPwaInstalledUI();
+    }
+
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
-        dom.btnInstallPwa?.classList.remove('hidden');
+        if (dom.btnInstallPwa) {
+            dom.btnInstallPwa.disabled = false;
+            dom.btnInstallPwa.textContent = '📲 安裝為 App (PWA)';
+        }
     });
 
     window.addEventListener('appinstalled', () => {
         deferredInstallPrompt = null;
-        dom.btnInstallPwa?.classList.add('hidden');
+        markPwaInstalledUI();
         showToast('🎉 已成功安裝《地獄辣度挑戰企劃》到主畫面！');
     });
 }
@@ -97,14 +113,18 @@ function setupPwa() {
 async function handleInstallPwa() {
     soundEngine.playClick();
     if (!deferredInstallPrompt) {
-        showToast('請透過瀏覽器選單「加入主畫面 / 安裝應用程式」進行安裝！', 3200);
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        const hint = isIos
+            ? '請點擊 Safari 下方「分享」圖示 → 選擇「加入主畫面」即可安裝！'
+            : '請點擊瀏覽器右上角選單 → 選擇「加入主畫面 / 安裝應用程式」即可安裝！';
+        showToast(hint, 3800);
         return;
     }
     try {
         deferredInstallPrompt.prompt();
         const choice = await deferredInstallPrompt.userChoice;
         if (choice && choice.outcome === 'accepted') {
-            dom.btnInstallPwa?.classList.add('hidden');
+            markPwaInstalledUI();
         }
         deferredInstallPrompt = null;
     } catch {
